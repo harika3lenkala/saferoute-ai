@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-4">
+        <div class="card mb-3">
+            <div class="card-body">
+                <h4 class="card-title">Plan Your Journey</h4>
+                <form id="routeForm">
+                    <div class="mb-3">
+                        <label class="form-label">From</label>
+                        <input type="text" id="origin" class="form-control" placeholder="Current Location" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">To</label>
+                        <input type="text" id="destination" class="form-control" placeholder="Destination" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">Find Safe Routes</button>
+                </form>
+            </div>
+        </div>
+
+        <div id="routeResults" class="d-none">
+            <h5>Suggested Routes</h5>
+            <div class="list-group" id="routeList">
+                <!-- Routes will be injected here -->
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-8">
+        <div id="map" style="height: 500px;" class="rounded shadow"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    var map = L.map('map').setView([28.6139, 77.2090], 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap contributors'
+    }).addTo(map);
+
+    document.getElementById('routeForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        const origin = document.getElementById('origin').value;
+        const dest = document.getElementById('destination').value;
+
+        fetch(`/routes/api/suggest/?origin=${origin}&destination=${dest}`)
+            .then(response => response.json())
+            .then(data => {
+                const list = document.getElementById('routeList');
+                list.innerHTML = '';
+                document.getElementById('routeResults').classList.remove('d-none');
+
+                data.routes.forEach(route => {
+                    const item = document.createElement('a');
+                    item.className = `list-group-item list-group-item-action border-${route.color}`;
+                    item.innerHTML = `
+                        <div class="d-flex w-100 justify-content-between">
+                            <h5 class="mb-1">${route.name}</h5>
+                            <span class="badge bg-${route.color === 'green' ? 'success' : (route.color === 'orange' ? 'warning' : 'danger')}">${route.safety_label}</span>
+                        </div>
+                        <p class="mb-1">Time: ${route.time} | Dist: ${route.distance}</p>
+                        <small>Safety Score: ${route.safety_score}/100</small>
+                        <button class="btn btn-sm btn-primary mt-2 w-100" onclick="startTrip(${route.id})">Start This Trip</button>
+                    `;
+                    list.appendChild(item);
+                });
+            });
+    });
+
+    function startTrip(routeId) {
+        // In real app, POST to create trip
+        window.location.href = `/trips/create/${routeId}/`;
+    }
+</script>
+{% endblock %}

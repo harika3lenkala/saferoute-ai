@@ -1,0 +1,60 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+<head>
+    <title>SafeRoute AI Dashboard</title>
+    <link rel="stylesheet" href="{% static 'core/css/style.css' %}">
+
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+</head>
+
+<body>
+    <h2>🚶‍♀️ SafeRoute AI - Live Map</h2>
+
+    <div style="text-align:center; margin-bottom:15px;">
+    <button id="findRouteBtn" style="
+        padding:10px 20px;
+        background:#007bff;
+        border:none;
+        border-radius:5px;
+        color:white;
+        cursor:pointer;
+        font-size:16px;
+    ">Find Safe Route</button>
+</div>
+
+<div style="text-align:center; margin-bottom:15px;">
+    <select id="routeSelect">
+        <option value="">Select Route</option>
+        <option value="Route A">Route A</option>
+        <option value="Route B">Route B</option>
+    </select>
+    <button id="findRouteBtn" style="padding:10px 20px;background:#007bff;color:white;border:none;border-radius:5px;cursor:pointer;">Find Safe Route</button>
+</div>
+
+
+  <div id="map"></div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <!-- Custom JS -->
+    <script src="{% static 'core/js/app.js' %}"></script>
+    <script>
+    // Initialize the map
+    var map = L.map('map').setView([17.3850, 78.4867], 12); // Hyderabad default location
+
+    // Add map layer (tiles)
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    // Add a marker on the center
+    L.marker([17.3850, 78.4867]).addTo(map)
+        .bindPopup('You are here.')
+        .openPopup();
+</script>
+
+</body>
+</html>

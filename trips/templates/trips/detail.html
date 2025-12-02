@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8">
+        <div class="card mb-3">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h3>Ongoing Trip #{{ trip.id }}</h3>
+                    <span class="badge bg-success">{{ trip.status|title }}</span>
+                </div>
+                <p><strong>From:</strong> {{ trip.origin }} <br> <strong>To:</strong> {{ trip.destination }}</p>
+                <div id="map" style="height: 400px;" class="rounded"></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card mb-3">
+            <div class="card-body text-center">
+                <h4>Safety Actions</h4>
+                <div class="d-grid gap-2 mt-3">
+                    <a href="{% url 'sos_trigger' %}" class="btn btn-danger btn-lg">TRIGGER SOS</a>
+                    <button class="btn btn-success btn-lg">End Trip Safely</button>
+                    <hr>
+                    <p class="text-muted">Share this link with friends:</p>
+                    <input type="text" class="form-control form-control-sm"
+                        value="{{ request.scheme }}://{{ request.get_host }}{% url 'public_track' trip.shared_link_slug %}"
+                        readonly>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    var map = L.map('map').setView([28.6139, 77.2090], 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap contributors'
+    }).addTo(map);
+
+    // Simulate live tracking
+    if (navigator.geolocation) {
+        navigator.geolocation.watchPosition(function (position) {
+            var lat = position.coords.latitude;
+            var lng = position.coords.longitude;
+            L.marker([lat, lng]).addTo(map).bindPopup("You are here").openPopup();
+            map.setView([lat, lng]);
+        });
+    }
+</script>
+{% endblock %}

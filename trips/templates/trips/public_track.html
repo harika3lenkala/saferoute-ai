@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="alert alert-info">
+        <strong>Public Tracking View:</strong> You are viewing a live trip shared by {{ trip.user.username|slice:":1"
+        }}***.
+    </div>
+    <div class="card">
+        <div class="card-body">
+            <h3>Trip Status: <span class="text-uppercase text-{{ trip.status|yesno:'success,danger,primary' }}">{{
+                    trip.status }}</span></h3>
+            <div id="map" style="height: 500px;" class="rounded"></div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    var map = L.map('map').setView([28.6139, 77.2090], 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap contributors'
+    }).addTo(map);
+    L.marker([28.6139, 77.2090]).addTo(map).bindPopup("Last Known Location").openPopup();
+</script>
+{% endblock %}

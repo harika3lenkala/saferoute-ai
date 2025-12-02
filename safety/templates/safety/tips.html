@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<h2 class="mb-4">Safety Tips</h2>
+<div class="row">
+    {% for tip in tips %}
+    <div class="col-md-6 mb-3">
+        <div class="card h-100 border-info">
+            <div class="card-body">
+                <h5 class="card-title">{{ tip.title }}</h5>
+                <h6 class="card-subtitle mb-2 text-muted">{{ tip.category }}</h6>
+                <p class="card-text">{{ tip.content }}</p>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <p>No safety tips available at the moment.</p>
+    {% endfor %}
+</div>
+{% endblock %}

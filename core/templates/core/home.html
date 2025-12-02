@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row justify-content-center text-center">
+    <div class="col-md-8">
+        <h1 class="display-4 mb-4">Welcome to SafeRoute AI</h1>
+        <p class="lead">Intelligent route prediction for safer travel.</p>
+
+        {% if user.is_authenticated %}
+        <div class="d-grid gap-3 d-sm-flex justify-content-sm-center mt-5">
+            <a href="{% url 'start_trip' %}" class="btn btn-primary btn-lg px-4 gap-3">Start a New Trip</a>
+            <a href="{% url 'safety_tips' %}" class="btn btn-outline-secondary btn-lg px-4">View Safety Tips</a>
+        </div>
+
+        <div class="mt-5">
+            <h3>Quick Actions</h3>
+            <div class="row mt-3">
+                <div class="col-md-4 mb-3">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <h5 class="card-title">My Profile</h5>
+                            <p class="card-text">Manage your emergency contacts.</p>
+                            <a href="{% url 'profile' %}" class="btn btn-sm btn-info">Go to Profile</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <h5 class="card-title">Report Incident</h5>
+                            <p class="card-text">Help others by reporting unsafe areas.</p>
+                            <a href="{% url 'report_incident' %}" class="btn btn-sm btn-warning">Report Now</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <h5 class="card-title">My Trips</h5>
+                            <p class="card-text">View your travel history.</p>
+                            <a href="{% url 'my_trips' %}" class="btn btn-sm btn-secondary">View History</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {% else %}
+        <div class="mt-5">
+            <a href="{% url 'login' %}" class="btn btn-primary btn-lg me-2">Login</a>
+            <a href="{% url 'signup' %}" class="btn btn-outline-primary btn-lg">Sign Up</a>
+        </div>
+        <div class="mt-5">
+            <img src="https://via.placeholder.com/800x400?text=Safe+Route+Map+Preview" class="img-fluid rounded shadow"
+                alt="Map Preview">
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

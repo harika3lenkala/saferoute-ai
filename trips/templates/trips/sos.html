@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container text-center mt-5">
+    <div class="alert alert-danger p-5">
+        <h1 class="display-1 fw-bold">SOS SENT!</h1>
+        <p class="lead mt-3">Your emergency contacts have been notified with your current location.</p>
+        <hr>
+        <p>Help is on the way. Stay calm and stay in a safe place if possible.</p>
+        <div class="mt-4">
+            <a href="tel:100" class="btn btn-dark btn-lg px-5">Call Police (100)</a>
+            <a href="{% url 'home' %}" class="btn btn-outline-danger btn-lg px-5">Return Home</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

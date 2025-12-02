@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-warning text-dark">
+                <h4 class="mb-0">Report an Incident</h4>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label">Location</label>
+                        <div id="map" style="height: 300px;" class="mb-2"></div>
+                        <small class="text-muted">Click on the map to pin the location.</small>
+                        <input type="hidden" name="lat" id="lat" required>
+                        <input type="hidden" name="lng" id="lng" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Incident Type</label>
+                        <select name="type" class="form-select" required>
+                            <option value="Harassment">Harassment</option>
+                            <option value="Theft">Theft</option>
+                            <option value="Poor Lighting">Poor Lighting</option>
+                            <option value="Suspicious Activity">Suspicious Activity</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <textarea name="description" class="form-control" rows="3" required></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-warning w-100">Submit Report</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    var map = L.map('map').setView([28.6139, 77.2090], 13); // Default to New Delhi
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap contributors'
+    }).addTo(map);
+
+    var marker;
+    map.on('click', function (e) {
+        if (marker) {
+            map.removeLayer(marker);
+        }
+        marker = L.marker(e.latlng).addTo(map);
+        document.getElementById('lat').value = e.latlng.lat;
+        document.getElementById('lng').value = e.latlng.lng;
+    });
+
+    // Try to get user location
+    if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(function (position) {
+            var lat = position.coords.latitude;
+            var lng = position.coords.longitude;
+            map.setView([lat, lng], 15);
+        });
+    }
+</script>
+{% endblock %}
