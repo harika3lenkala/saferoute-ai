@@ -56,6 +56,7 @@ class UserIncidentReport(models.Model):
     lng = models.FloatField()
     type = models.CharField(max_length=100)
     description = models.TextField()
+    image = models.ImageField(upload_to='incidents/', blank=True, null=True)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='Pending')
     created_at = models.DateTimeField(auto_now_add=True)
 

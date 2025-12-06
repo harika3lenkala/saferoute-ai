@@ -1,60 +1,80 @@
 {% extends 'base.html' %}
 
 {% block content %}
-<div class="row justify-content-center text-center">
-    <div class="col-md-8">
-        <h1 class="display-4 mb-4">Welcome to SafeRoute AI</h1>
-        <p class="lead">Intelligent route prediction for safer travel.</p>
+<div class="text-center py-5 fade-in">
+    <h1 class="display-3 fw-bold mb-3"
+        style="background: var(--gradient-primary); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+        Travel Fearlessly.
+    </h1>
+    <p class="lead text-muted mb-5 mx-auto" style="max-width: 600px;">
+        SafeRoute AI uses advanced data to predict the safest paths for your journey.
+        Real-time tracking, community alerts, and instant SOS.
+    </p>
 
+    <div class="d-flex justify-content-center gap-3 mb-5">
         {% if user.is_authenticated %}
-        <div class="d-grid gap-3 d-sm-flex justify-content-sm-center mt-5">
-            <a href="{% url 'start_trip' %}" class="btn btn-primary btn-lg px-4 gap-3">Start a New Trip</a>
-            <a href="{% url 'safety_tips' %}" class="btn btn-outline-secondary btn-lg px-4">View Safety Tips</a>
-        </div>
+        <a href="{% url 'start_trip' %}" class="btn btn-primary btn-lg px-5 py-3 shadow-lg">Start a Safe Trip</a>
+        <a href="{% url 'dashboard' %}" class="btn btn-outline-primary btn-lg px-5 py-3">View Dashboard</a>
+        {% else %}
+        <a href="{% url 'signup' %}" class="btn btn-primary btn-lg px-5 py-3 shadow-lg">Get Started</a>
+        <a href="{% url 'login' %}" class="btn btn-outline-primary btn-lg px-5 py-3">Login</a>
+        {% endif %}
+    </div>
 
-        <div class="mt-5">
-            <h3>Quick Actions</h3>
-            <div class="row mt-3">
-                <div class="col-md-4 mb-3">
-                    <div class="card h-100">
-                        <div class="card-body">
-                            <h5 class="card-title">My Profile</h5>
-                            <p class="card-text">Manage your emergency contacts.</p>
-                            <a href="{% url 'profile' %}" class="btn btn-sm btn-info">Go to Profile</a>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-4 mb-3">
-                    <div class="card h-100">
-                        <div class="card-body">
-                            <h5 class="card-title">Report Incident</h5>
-                            <p class="card-text">Help others by reporting unsafe areas.</p>
-                            <a href="{% url 'report_incident' %}" class="btn btn-sm btn-warning">Report Now</a>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-4 mb-3">
-                    <div class="card h-100">
-                        <div class="card-body">
-                            <h5 class="card-title">My Trips</h5>
-                            <p class="card-text">View your travel history.</p>
-                            <a href="{% url 'my_trips' %}" class="btn btn-sm btn-secondary">View History</a>
-                        </div>
-                    </div>
-                </div>
+    <div class="row g-4 mt-5">
+        <div class="col-md-4">
+            <div class="glass-card p-4 h-100">
+                <div class="display-4 mb-3">🗺️</div>
+                <h3 class="h5 fw-bold">Smart Routing</h3>
+                <p class="text-muted">We analyze crime data, lighting, and historical incidents to suggest the safest
+                    path, not just the fastest.</p>
             </div>
         </div>
+        <div class="col-md-4">
+            <a href="{% url 'my_trips' %}" class="text-decoration-none">
+                <div class="glass-card p-4 h-100 text-dark transition-hover">
+                    <div class="display-4 mb-3">👁️</div>
+                    <h3 class="h5 fw-bold">Live Tracking</h3>
+                    <p class="text-muted">Share your real-time location with trusted contacts. We alert them if you deviate
+                        or stop unexpectedly.</p>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-4">
+            <a href="javascript:void(0)" onclick="triggerInstantSOS()" class="text-decoration-none">
+                <div class="glass-card p-4 h-100 text-dark transition-hover bg-danger bg-opacity-10 border-danger">
+                    <div class="display-4 mb-3">🚨</div>
+                    <h3 class="h5 fw-bold text-danger">Instant SOS</h3>
+                    <p class="text-muted">One-tap emergency alert sends your location and details to all your emergency
+                        contacts immediately.</p>
+                </div>
+            </a>
+            
+            <form id="sosForm" action="{% url 'sos_trigger' %}" method="POST" style="display: none;">
+                {% csrf_token %}
+                <input type="hidden" name="lat" id="sosLat">
+                <input type="hidden" name="lng" id="sosLng">
+            </form>
 
-        {% else %}
-        <div class="mt-5">
-            <a href="{% url 'login' %}" class="btn btn-primary btn-lg me-2">Login</a>
-            <a href="{% url 'signup' %}" class="btn btn-outline-primary btn-lg">Sign Up</a>
+            <script>
+                function triggerInstantSOS() {
+                    if (confirm("⚠️ ARE YOU SURE YOU WANT TO SEND AN SOS ALERT?")) {
+                        if ("geolocation" in navigator) {
+                            navigator.geolocation.getCurrentPosition(position => {
+                                document.getElementById('sosLat').value = position.coords.latitude;
+                                document.getElementById('sosLng').value = position.coords.longitude;
+                                document.getElementById('sosForm').submit();
+                            }, error => {
+                                // Submit anyway if location fails
+                                document.getElementById('sosForm').submit();
+                            });
+                        } else {
+                            document.getElementById('sosForm').submit();
+                        }
+                    }
+                }
+            </script>
         </div>
-        <div class="mt-5">
-            <img src="https://via.placeholder.com/800x400?text=Safe+Route+Map+Preview" class="img-fluid rounded shadow"
-                alt="Map Preview">
-        </div>
-        {% endif %}
     </div>
 </div>
 {% endblock %}

@@ -1,4 +1,4 @@
-from django.shortcuts import render, redirect
+from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import login
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.decorators import login_required
@@ -40,11 +40,30 @@ def add_contact(request):
     if request.method == 'POST':
         name = request.POST.get('name')
         phone = request.POST.get('phone')
+        relationship = request.POST.get('relationship', '')
         method = request.POST.get('method')
         EmergencyContact.objects.create(
             user=request.user,
             name=name,
             phone_number=phone,
+            relationship=relationship,
             preferred_method=method
         )
+    return redirect('profile')
+
+@login_required
+def delete_contact(request, contact_id):
+    contact = get_object_or_404(EmergencyContact, id=contact_id, user=request.user)
+    contact.delete()
+    return redirect('profile')
+
+@login_required
+def edit_profile(request):
+    if request.method == 'POST':
+        profile = request.user.profile
+        profile.full_name = request.POST.get('full_name')
+        profile.phone_number = request.POST.get('phone_number')
+        profile.primary_location = request.POST.get('primary_location')
+        profile.save()
+        return redirect('profile')
     return redirect('profile')

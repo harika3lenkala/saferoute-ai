@@ -1,16 +1,50 @@
 {% extends 'base.html' %}
+{% load static %}
 
 {% block content %}
-<div class="container mt-4">
-    <div class="alert alert-info">
-        <strong>Public Tracking View:</strong> You are viewing a live trip shared by {{ trip.user.username|slice:":1"
-        }}***.
-    </div>
-    <div class="card">
-        <div class="card-body">
-            <h3>Trip Status: <span class="text-uppercase text-{{ trip.status|yesno:'success,danger,primary' }}">{{
-                    trip.status }}</span></h3>
-            <div id="map" style="height: 500px;" class="rounded"></div>
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h3 class="fw-bold mb-0">Live Trip Tracking</h3>
+                <span id="statusBadge" class="badge bg-success fs-6">{{ trip.get_status_display }}</span>
+            </div>
+
+            <div class="glass-card p-0 overflow-hidden mb-4 position-relative" style="height: 60vh;">
+                <div id="map" class="h-100 w-100"></div>
+                
+                <div class="position-absolute bottom-0 start-0 m-3 p-3 glass-card" style="z-index: 400; min-width: 250px;">
+                    <div class="d-flex align-items-center mb-2">
+                        <div class="bg-primary bg-opacity-10 text-primary rounded-circle p-2 me-2">
+                            👤
+                        </div>
+                        <div>
+                            <small class="text-muted d-block lh-1">Traveller</small>
+                            <span class="fw-bold">{{ trip.user.username }}</span>
+                        </div>
+                    </div>
+                    <hr class="my-2">
+                    <div class="d-flex justify-content-between small">
+                        <span class="text-muted">Last Update:</span>
+                        <span id="lastUpdated" class="fw-bold">Trying to connect...</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="glass-card p-4">
+                <h5 class="fw-bold mb-3">Trip Details</h5>
+                <div class="d-flex align-items-center">
+                    <div class="me-3 text-center">
+                        <div class="badge bg-primary rounded-circle p-2 mb-1">A</div>
+                        <div style="height: 30px; border-left: 2px dashed #ccc; margin: 0 auto;"></div>
+                        <div class="badge bg-danger rounded-circle p-2 mt-1">B</div>
+                    </div>
+                    <div>
+                        <p class="mb-2 fw-medium">{{ trip.origin }}</p>
+                        <p class="mb-0 fw-medium">{{ trip.destination }}</p>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 </div>
@@ -18,10 +52,65 @@
 
 {% block extra_js %}
 <script>
-    var map = L.map('map').setView([28.6139, 77.2090], 13);
+    // Initialize Map
+    // Default to trip origin or last known
+    var initialLat = {{ trip.last_known_lat|default:28.6139 }};
+    var initialLng = {{ trip.last_known_lng|default:77.2090 }};
+    
+    var map = L.map('map').setView([initialLat, initialLng], 15);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '© OpenStreetMap contributors'
     }).addTo(map);
-    L.marker([28.6139, 77.2090]).addTo(map).bindPopup("Last Known Location").openPopup();
+
+    var marker = L.marker([initialLat, initialLng], {
+        icon: L.icon({
+            iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-blue.png',
+            iconSize: [25, 41],
+            iconAnchor: [12, 41]
+        })
+    }).addTo(map);
+
+    const slug = "{{ trip.shared_link_slug }}";
+
+    function updateStatus() {
+        fetch(`/trips/status/${slug}/`)
+            .then(res => res.json())
+            .then(data => {
+                if (data.lat && data.lng) {
+                    var lat = parseFloat(data.lat);
+                    var lng = parseFloat(data.lng);
+                    
+                    marker.setLatLng([lat, lng]);
+                    map.setView([lat, lng]);
+                    
+                    document.getElementById('lastUpdated').innerText = data.last_updated || 'Just now';
+                }
+                
+                // Update Status Badge
+                const badge = document.getElementById('statusBadge');
+                badge.innerText = data.status.charAt(0).toUpperCase() + data.status.slice(1);
+                
+                if (data.status === 'alert') {
+                    badge.className = 'badge bg-danger fs-6 blink';
+                } else if (data.status === 'completed') {
+                    badge.className = 'badge bg-secondary fs-6';
+                    // Stop polling if completed? Maybe keep it for history
+                }
+            })
+            .catch(err => console.error("Tracking error:", err));
+    }
+
+    // Poll every 5 seconds
+    setInterval(updateStatus, 5000);
+    updateStatus(); // Initial call
 </script>
+
+<style>
+    .blink {
+        animation: blinker 1s linear infinite;
+    }
+    @keyframes blinker {
+        50% { opacity: 0; }
+    }
+</style>
 {% endblock %}

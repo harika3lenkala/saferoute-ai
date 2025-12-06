@@ -1,0 +1,112 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <div class="text-center mb-5 fade-in">
+            <span class="badge bg-primary bg-opacity-10 text-primary px-3 py-2 rounded-pill mb-3 fw-bold">Essential Guide</span>
+            <h2 class="display-5 fw-bold text-dark mb-3">Safety First, Always</h2>
+            <p class="lead text-muted mx-auto" style="max-width: 600px;">
+                Practical advice to help you stay safe and confident while navigating your city.
+            </p>
+        </div>
+
+        <div class="row g-4">
+            <!-- Tip 1 -->
+            <div class="col-md-6 col-lg-4">
+                <div class="glass-card p-4 h-100 hover-lift">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="bg-info bg-opacity-10 text-info rounded-circle p-3 fs-4">
+                            👁️
+                        </div>
+                        <h5 class="fw-bold mb-0 ms-3">Stay Aware</h5>
+                    </div>
+                    <p class="text-muted small mb-0">
+                        Always stay alert and aware of your surroundings. Avoid distractions like constantly looking at your phone while walking, especially in unfamiliar areas.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Tip 2 -->
+            <div class="col-md-6 col-lg-4">
+                <div class="glass-card p-4 h-100 hover-lift">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="bg-warning bg-opacity-10 text-warning rounded-circle p-3 fs-4">
+                            📍
+                        </div>
+                        <h5 class="fw-bold mb-0 ms-3">Share Location</h5>
+                    </div>
+                    <p class="text-muted small mb-0">
+                        Share your live location with trusted contacts when travelling alone or late at night. Use our "Share Trip" feature for peace of mind.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Tip 3 -->
+            <div class="col-md-6 col-lg-4">
+                <div class="glass-card p-4 h-100 hover-lift">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="bg-success bg-opacity-10 text-success rounded-circle p-3 fs-4">
+                            🔋
+                        </div>
+                        <h5 class="fw-bold mb-0 ms-3">Keep Charged</h5>
+                    </div>
+                    <p class="text-muted small mb-0">
+                        Ensure your phone is fully charged before long trips. Carry a power bank if possible so you can always reach out in emergencies.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Tip 4 -->
+            <div class="col-md-6 col-lg-4">
+                <div class="glass-card p-4 h-100 hover-lift">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="bg-danger bg-opacity-10 text-danger rounded-circle p-3 fs-4">
+                            🆘
+                        </div>
+                        <h5 class="fw-bold mb-0 ms-3">Know SOS</h5>
+                    </div>
+                    <p class="text-muted small mb-0">
+                        Familiarize yourself with emergency SOS features on your phone and our app. Know how to trigger them quickly without looking.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Tip 5 -->
+            <div class="col-md-6 col-lg-4">
+                <div class="glass-card p-4 h-100 hover-lift">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="bg-primary bg-opacity-10 text-primary rounded-circle p-3 fs-4">
+                            💡
+                        </div>
+                        <h5 class="fw-bold mb-0 ms-3">Lighting Matters</h5>
+                    </div>
+                    <p class="text-muted small mb-0">
+                         Stick to well-lit, populated streets. If a street looks dark or deserted, choose a longer but safer alternate route.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Tip 6 -->
+            <div class="col-md-6 col-lg-4">
+                <div class="glass-card p-4 h-100 hover-lift">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="bg-secondary bg-opacity-10 text-secondary rounded-circle p-3 fs-4">
+                            🚌
+                        </div>
+                        <h5 class="fw-bold mb-0 ms-3">Trusted Travel</h5>
+                    </div>
+                    <p class="text-muted small mb-0">
+                        Use official public transport or verified ride-hailing services. Verify the vehicle number and driver details before entering.
+                    </p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="text-center mt-5">
+            <a href="{% url 'home' %}" class="btn btn-outline-primary px-4 rounded-pill fw-bold">Back to Home</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

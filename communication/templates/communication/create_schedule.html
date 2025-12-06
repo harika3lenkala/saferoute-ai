@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="glass-card p-4">
+            <h3 class="fw-bold mb-4">Plan a Future Trip</h3>
+            <form method="post">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label">Origin</label>
+                    <input type="text" name="origin" class="form-control" required
+                        placeholder="Where are you starting?">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Destination</label>
+                    <input type="text" name="destination" class="form-control" required
+                        placeholder="Where are you going?">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Date & Time</label>
+                    <input type="datetime-local" name="scheduled_time" class="form-control" required>
+                </div>
+                <div class="mb-4">
+                    <label class="form-label">Recurrence</label>
+                    <select name="recurring" class="form-select">
+                        <option value="once">One-time only</option>
+                        <option value="daily">Daily</option>
+                        <option value="weekly">Weekly</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary w-100 py-2 fw-bold">Schedule Trip</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

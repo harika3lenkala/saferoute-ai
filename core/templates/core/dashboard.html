@@ -1,60 +1,106 @@
-{% load static %}
-<!DOCTYPE html>
-<html>
-<head>
-    <title>SafeRoute AI Dashboard</title>
-    <link rel="stylesheet" href="{% static 'core/css/style.css' %}">
+{% extends 'base.html' %}
 
-    <!-- Leaflet CSS -->
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
-</head>
+{% block content %}
+<div class="row g-4 fade-in">
+    <!-- Welcome & Weather -->
+    <div class="col-12">
+        <div class="glass-card p-4 d-flex justify-content-between align-items-center bg-primary text-white"
+            style="background: var(--gradient-primary) !important;">
+            <div>
+                <h2 class="fw-bold mb-1">Hello, {{ user.first_name|default:user.username }}! 👋</h2>
+                <p class="mb-0 opacity-75">Here's your safety summary for today.</p>
+            </div>
+            {% if weather %}
+            <div class="text-end">
+                <h3 class="fw-bold mb-0">{{ weather.temp }}°C</h3>
+                <p class="mb-0">{{ weather.condition }}</p>
+                {% if weather.is_unsafe %}
+                <span class="badge bg-warning text-dark mt-1">⚠️ Poor Conditions</span>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
 
-<body>
-    <h2>🚶‍♀️ SafeRoute AI - Live Map</h2>
+    <!-- Stats Cards -->
+    <div class="col-md-4">
+        <div class="glass-card p-3 text-center h-100">
+            <div class="display-5 fw-bold text-primary mb-1">{{ total_trips }}</div>
+            <p class="text-muted small text-uppercase fw-bold">Total Trips</p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="glass-card p-3 text-center h-100">
+            <div class="display-5 fw-bold text-success mb-1">{{ avg_safety }}%</div>
+            <p class="text-muted small text-uppercase fw-bold">Safety Score</p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="glass-card p-3 text-center h-100">
+            <div class="display-5 fw-bold text-warning mb-1">{{ points.total_points }}</div>
+            <p class="text-muted small text-uppercase fw-bold">Points Earned</p>
+            <span class="badge bg-warning text-dark rounded-pill">Level {{ points.level }}</span>
+        </div>
+    </div>
 
-    <div style="text-align:center; margin-bottom:15px;">
-    <button id="findRouteBtn" style="
-        padding:10px 20px;
-        background:#007bff;
-        border:none;
-        border-radius:5px;
-        color:white;
-        cursor:pointer;
-        font-size:16px;
-    ">Find Safe Route</button>
+    <!-- Recent Activity & Badges -->
+    <div class="col-lg-8">
+        <div class="glass-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h5 class="fw-bold mb-0">Recent Activity</h5>
+                <a href="{% url 'my_trips' %}" class="btn btn-sm btn-outline-primary">View All</a>
+            </div>
+
+            {% if recent_trips %}
+            <div class="list-group list-group-flush">
+                {% for trip in recent_trips %}
+                <div class="list-group-item bg-transparent px-0 py-3 border-bottom-0">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="d-flex align-items-center">
+                            <div class="bg-light rounded-circle p-2 me-3">
+                                🗺️
+                            </div>
+                            <div>
+                                <h6 class="mb-0 fw-bold">{{ trip.destination }}</h6>
+                                <small class="text-muted">{{ trip.start_time|date:"M d, H:i" }}</small>
+                            </div>
+                        </div>
+                        <span
+                            class="badge {% if trip.status == 'completed' %}bg-success{% else %}bg-primary{% endif %} bg-opacity-10 text-dark">
+                            {{ trip.get_status_display }}
+                        </span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <p class="text-muted">No recent trips found.</p>
+                <a href="{% url 'start_trip' %}" class="btn btn-primary">Start a Trip</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="glass-card p-4 h-100">
+            <h5 class="fw-bold mb-4">Your Badges</h5>
+            <div class="row g-3">
+                {% for ub in badges %}
+                <div class="col-6 text-center">
+                    <div class="p-3 bg-white rounded-3 shadow-sm h-100">
+                        <div class="fs-1 mb-2">{{ ub.badge.icon }}</div>
+                        <small class="fw-bold d-block">{{ ub.badge.name }}</small>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="col-12 text-center py-4">
+                    <span class="fs-1 opacity-50">🏆</span>
+                    <p class="text-muted small mt-2">Complete trips to earn badges!</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
 </div>
-
-<div style="text-align:center; margin-bottom:15px;">
-    <select id="routeSelect">
-        <option value="">Select Route</option>
-        <option value="Route A">Route A</option>
-        <option value="Route B">Route B</option>
-    </select>
-    <button id="findRouteBtn" style="padding:10px 20px;background:#007bff;color:white;border:none;border-radius:5px;cursor:pointer;">Find Safe Route</button>
-</div>
-
-
-  <div id="map"></div>
-
-    <!-- Leaflet JS -->
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
-    <!-- Custom JS -->
-    <script src="{% static 'core/js/app.js' %}"></script>
-    <script>
-    // Initialize the map
-    var map = L.map('map').setView([17.3850, 78.4867], 12); // Hyderabad default location
-
-    // Add map layer (tiles)
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '&copy; OpenStreetMap contributors'
-    }).addTo(map);
-
-    // Add a marker on the center
-    L.marker([17.3850, 78.4867]).addTo(map)
-        .bindPopup('You are here.')
-        .openPopup();
-</script>
-
-</body>
-</html>
+{% endblock %}

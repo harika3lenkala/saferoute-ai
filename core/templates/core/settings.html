@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="glass-card p-5 fade-in">
+            <h2 class="mb-4 fw-bold text-primary">Settings</h2>
+            
+            <form method="post">
+                {% csrf_token %}
+                
+                <h5 class="mb-3 text-muted">Profile Settings</h5>
+                <div class="mb-3">
+                    <label class="form-label">Full Name</label>
+                    <input type="text" class="form-control" value="{{ user.get_full_name }}" disabled>
+                    <div class="form-text">Contact support to update your name.</div>
+                </div>
+                <div class="mb-4">
+                    <label class="form-label">Email Address</label>
+                    <input type="email" class="form-control" value="{{ user.email }}" disabled>
+                </div>
+
+                <hr class="my-4">
+
+                <h5 class="mb-3 text-muted">Safety Preferences</h5>
+                <div class="form-check form-switch mb-3">
+                    <input class="form-check-input" type="checkbox" id="shareLocation" checked>
+                    <label class="form-check-label" for="shareLocation">Share Live Location During Trips</label>
+                </div>
+                <div class="form-check form-switch mb-3">
+                    <input class="form-check-input" type="checkbox" id="notifications" checked>
+                    <label class="form-check-label" for="notifications">Receive Safety Alerts</label>
+                </div>
+                <div class="form-check form-switch mb-4">
+                    <input class="form-check-input" type="checkbox" id="darkMode">
+                    <label class="form-check-label" for="darkMode">Dark Mode</label>
+                </div>
+
+                <div class="d-grid gap-2">
+                    <button type="button" class="btn btn-primary btn-lg" onclick="alert('Settings saved!')">Save Changes</button>
+                    <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary">Back to Dashboard</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

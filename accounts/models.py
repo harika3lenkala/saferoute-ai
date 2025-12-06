@@ -12,6 +12,8 @@ class UserProfile(models.Model):
     phone_number = models.CharField(max_length=20, blank=True)
     gender = models.CharField(max_length=10, choices=GENDER_CHOICES, default='Female')
     primary_location = models.CharField(max_length=255, blank=True, help_text="City or Area")
+    is_visible_to_others = models.BooleanField(default=False, help_text="Allow nearby users to see your location")
+    reputation_score = models.IntegerField(default=0, help_text="Score based on verified reports and safe trips")
 
     def __str__(self):
         return f"{self.user.username} - {self.full_name}"

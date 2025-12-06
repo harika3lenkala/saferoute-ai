@@ -1,32 +1,83 @@
 {% extends 'base.html' %}
 
 {% block content %}
-<div class="row">
-    <div class="col-md-8">
-        <div class="card mb-3">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <h3>Ongoing Trip #{{ trip.id }}</h3>
-                    <span class="badge bg-success">{{ trip.status|title }}</span>
-                </div>
-                <p><strong>From:</strong> {{ trip.origin }} <br> <strong>To:</strong> {{ trip.destination }}</p>
-                <div id="map" style="height: 400px;" class="rounded"></div>
+<div class="row g-4">
+    <div class="col-lg-8">
+        <!-- Map Controls -->
+        <div class="glass-card px-3 py-2 mb-3 d-flex gap-3 align-items-center flex-wrap">
+            <small class="fw-bold text-muted">MAP LAYERS:</small>
+            <div class="form-check form-switch mb-0">
+                <input class="form-check-input" type="checkbox" id="layerSafe" checked onchange="toggleLayer('safe')">
+                <label class="form-check-label small" for="layerSafe">🛡️ Safe Zones</label>
+            </div>
+            <div class="form-check form-switch mb-0">
+                <input class="form-check-input" type="checkbox" id="layerHotspots" checked onchange="toggleLayer('hotspots')">
+                <label class="form-check-label small" for="layerHotspots">⚠️ Hotspots</label>
+            </div>
+            <div class="form-check form-switch mb-0">
+                <input class="form-check-input" type="checkbox" id="layerUsers" onchange="toggleLayer('users')">
+                <label class="form-check-label small" for="layerUsers">👥 Nearby Users</label>
+            </div>
+        </div>
+
+        <div class="glass-card p-0 overflow-hidden mb-4 position-relative" style="height: 500px;">
+            <div id="map" class="h-100 w-100"></div>
+            <div class="position-absolute top-0 start-0 m-3 p-3 glass-card" style="z-index: 400;">
+                <h5 class="mb-1 fw-bold">Trip Status</h5>
+                <span class="badge bg-success fs-6" id="tripStatus">{{ trip.get_status_display }}</span>
             </div>
         </div>
     </div>
-    <div class="col-md-4">
-        <div class="card mb-3">
-            <div class="card-body text-center">
-                <h4>Safety Actions</h4>
-                <div class="d-grid gap-2 mt-3">
-                    <a href="{% url 'sos_trigger' %}" class="btn btn-danger btn-lg">TRIGGER SOS</a>
-                    <button class="btn btn-success btn-lg">End Trip Safely</button>
-                    <hr>
-                    <p class="text-muted">Share this link with friends:</p>
-                    <input type="text" class="form-control form-control-sm"
-                        value="{{ request.scheme }}://{{ request.get_host }}{% url 'public_track' trip.shared_link_slug %}"
-                        readonly>
+
+    <div class="col-lg-4">
+        <div class="glass-card p-4 mb-4">
+            <h4 class="fw-bold mb-4">Trip Details</h4>
+
+            <div class="mb-4">
+                <label class="text-muted small text-uppercase fw-bold">Route</label>
+                <div class="d-flex align-items-center mt-2">
+                    <div class="me-3 text-center">
+                        <div class="badge bg-primary rounded-circle p-2 mb-1">A</div>
+                        <div style="height: 30px; border-left: 2px dashed #ccc; margin: 0 auto;"></div>
+                        <div class="badge bg-danger rounded-circle p-2 mt-1">B</div>
+                    </div>
+                    <div>
+                        <p class="mb-2 fw-medium">{{ trip.origin }}</p>
+                        <p class="mb-0 fw-medium">{{ trip.destination }}</p>
+                    </div>
                 </div>
+            </div>
+
+            <div class="row g-3 mb-4">
+                <div class="col-6">
+                    <div class="p-3 bg-white rounded-3 shadow-sm text-center">
+                        <small class="text-muted d-block mb-1">Avg Speed</small>
+                        <h5 class="fw-bold mb-0" id="speedDisplay">0 km/h</h5>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="p-3 bg-white rounded-3 shadow-sm text-center">
+                        <small class="text-muted d-block mb-1">Duration</small>
+                        <h5 class="fw-bold mb-0" id="durationDisplay">0 min</h5>
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-grid gap-2">
+                <a href="{% url 'sos_trigger' %}" class="btn btn-danger btn-lg fw-bold shadow-sm">
+                    ⚠️ TRIGGER SOS
+                </a>
+                <button class="btn btn-outline-primary fw-medium" onclick="shareTrip()">
+                    🔗 Share Live Location
+                </button>
+            </div>
+        </div>
+
+        <!-- Safety Alerts Log -->
+        <div class="glass-card p-4">
+            <h5 class="fw-bold mb-3">Safety Log</h5>
+            <div id="safetyLog" class="list-group list-group-flush" style="max-height: 200px; overflow-y: auto;">
+                <div class="list-group-item bg-transparent text-muted small">Trip started safely.</div>
             </div>
         </div>
     </div>
@@ -35,19 +86,227 @@
 
 {% block extra_js %}
 <script>
+    // Add Leaflet Routing Machine CSS
+    var link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = 'https://unpkg.com/leaflet-routing-machine@latest/dist/leaflet-routing-machine.css';
+    document.head.appendChild(link);
+</script>
+<script src="https://unpkg.com/leaflet-routing-machine@latest/dist/leaflet-routing-machine.js"></script>
+<script>
     var map = L.map('map').setView([28.6139, 77.2090], 13);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '© OpenStreetMap contributors'
     }).addTo(map);
 
-    // Simulate live tracking
-    if (navigator.geolocation) {
-        navigator.geolocation.watchPosition(function (position) {
-            var lat = position.coords.latitude;
-            var lng = position.coords.longitude;
-            L.marker([lat, lng]).addTo(map).bindPopup("You are here").openPopup();
-            map.setView([lat, lng]);
+    var marker = L.marker([28.6139, 77.2090], {icon: L.icon({
+        iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-blue.png',
+        iconSize: [25, 41],
+        iconAnchor: [12, 41]
+    })}).addTo(map);
+
+    var tripId = {{ trip.id }};
+    var startTime = new Date("{{ trip.start_time|date:'c' }}");
+    var routeGeometry = {{ route_geometry|safe }};
+    
+    // Routing Control
+    var routingControl = null;
+    var lastInstruction = "";
+    var isSpeaking = false;
+
+    // Initialize Routing if geometry exists
+    if (routeGeometry && routeGeometry.coordinates && routeGeometry.coordinates.length > 0) {
+        // GeoJSON is [lng, lat], Leaflet needs [lat, lng]
+        var startCoords = routeGeometry.coordinates[0]; // [lng, lat]
+        var endCoords = routeGeometry.coordinates[routeGeometry.coordinates.length - 1]; // [lng, lat]
+        
+        var startLat = startCoords[1];
+        var startLng = startCoords[0];
+        var endLat = endCoords[1];
+        var endLng = endCoords[0];
+
+        // Initial View
+        map.setView([startLat, startLng], 15);
+        marker.setLatLng([startLat, startLng]);
+
+        routingControl = L.Routing.control({
+            waypoints: [
+                L.latLng(startLat, startLng),
+                L.latLng(endLat, endLng)
+            ],
+            routeWhileDragging: false,
+            addWaypoints: false,
+            draggableWaypoints: false,
+            show: true, // Show the instructions panel
+            createMarker: function() { return null; } // Don't create default markers, we have ours
+        }).addTo(map);
+
+        // Handle Audio Directions
+        routingControl.on('routesfound', function(e) {
+            var routes = e.routes;
+            if (routes && routes.length > 0) {
+                var instructions = routes[0].instructions;
+                if (instructions && instructions.length > 0) {
+                    var nextStep = instructions[0]; // The immediate next step
+                    
+                    // Simple logic: speak if instruction text changes
+                    // Use distance to refine? For now, simple change detection.
+                    if (nextStep.text !== lastInstruction) {
+                        lastInstruction = nextStep.text;
+                        speak(nextStep.text);
+                    }
+                }
+            }
         });
+    }
+
+    function speak(text) {
+        if ('speechSynthesis' in window) {
+            // Cancel previous
+            window.speechSynthesis.cancel();
+            var utterance = new SpeechSynthesisUtterance(text);
+            utterance.rate = 1.0;
+            window.speechSynthesis.speak(utterance);
+        }
+    }
+
+    // Live Tracking
+    function updateLocation() {
+        if ("geolocation" in navigator) {
+            navigator.geolocation.getCurrentPosition(position => {
+                const lat = position.coords.latitude;
+                const lng = position.coords.longitude;
+                const speed = position.coords.speed ? (position.coords.speed * 3.6) : 0; // m/s to km/h
+
+                // Update UI Marker
+                marker.setLatLng([lat, lng]);
+                document.getElementById('speedDisplay').innerText = Math.round(speed) + ' km/h';
+                refreshNearbyUsers(lat, lng);
+
+                // Update Routing Start Point
+                if (routingControl) {
+                    var waypoints = routingControl.getWaypoints();
+                    var endPoint = waypoints[waypoints.length - 1].latLng;
+                    
+                    // Only update if moved significantly? For now, update every time.
+                    // This triggers calculation.
+                    routingControl.setWaypoints([
+                        L.latLng(lat, lng),
+                        endPoint
+                    ]);
+                }
+
+                // Send to Server
+                fetch(`/trips/update/${tripId}/`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ lat: lat, lng: lng, speed: speed })
+                })
+                    .then(res => res.json())
+                    .then(data => {
+                        if (data.alerts && data.alerts.length > 0) {
+                            data.alerts.forEach(alert => {
+                                const log = document.getElementById('safetyLog');
+                                const item = document.createElement('div');
+                                item.className = 'list-group-item bg-warning bg-opacity-10 text-warning border-0 small fw-bold';
+                                item.innerText = '⚠️ ' + alert;
+                                log.prepend(item);
+                                speak("Alert: " + alert);
+                            });
+                        }
+                    });
+            }, (error) => {
+                console.warn("Geolocation error:", error);
+            }, {
+                enableHighAccuracy: true
+            });
+        }
+    }
+
+    // Update every 10 seconds
+    setInterval(updateLocation, 10000);
+    // Call immediately (allow slight delay for load)
+    setTimeout(updateLocation, 1000);
+
+    // Update Duration
+    setInterval(() => {
+        const now = new Date();
+        const diff = Math.floor((now - startTime) / 60000);
+        document.getElementById('durationDisplay').innerText = diff + ' min';
+    }, 60000);
+
+    // Map Layers
+    var safeZonesLayer = L.layerGroup().addTo(map);
+    var hotspotsLayer = L.layerGroup().addTo(map);
+    var usersLayer = L.layerGroup().addTo(map);
+
+    // Icons
+    var safeIcon = L.icon({
+        iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-green.png',
+        iconSize: [25, 41], iconAnchor: [12, 41]
+    });
+    var dangerIcon = L.icon({
+        iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-red.png',
+        iconSize: [25, 41], iconAnchor: [12, 41]
+    });
+    var userIcon = L.icon({
+        iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-gold.png',
+        iconSize: [25, 41], iconAnchor: [12, 41]
+    });
+
+    // Fetch Static Layers (Safe Zones, Hotspots)
+    fetch('{% url "map_layers" %}')
+        .then(res => res.json())
+        .then(data => {
+            // Safe Zones
+            data.safe_zones.forEach(z => {
+                L.marker([z.lat, z.lng], {icon: safeIcon})
+                 .bindPopup(`<b>${z.name}</b><br>${z.type}<br>${z.desc}`)
+                 .addTo(safeZonesLayer);
+            });
+            // Hotspots
+            data.hotspots.forEach(h => {
+                L.circle([h.lat, h.lng], {
+                    color: 'red', fillColor: '#f03', fillOpacity: 0.3, radius: 200
+                }).bindPopup(`<b>${h.type}</b><br>Severity: ${h.severity}`).addTo(hotspotsLayer);
+            });
+        });
+
+    function toggleLayer(name) {
+        var layer;
+        if (name === 'safe') layer = safeZonesLayer;
+        if (name === 'hotspots') layer = hotspotsLayer;
+        if (name === 'users') layer = usersLayer; // logic for users handled separately? No, simply show/hide
+
+        if (document.getElementById('layer' + name.charAt(0).toUpperCase() + name.slice(1)).checked) {
+            map.addLayer(layer);
+        } else {
+            map.removeLayer(layer);
+        }
+    }
+
+    function refreshNearbyUsers(lat, lng) {
+        if (!document.getElementById('layerUsers').checked) return;
+
+        fetch(`{% url "get_nearby_users" %}?lat=${lat}&lng=${lng}`)
+            .then(res => res.json())
+            .then(data => {
+                usersLayer.clearLayers();
+                if (data.users) {
+                    data.users.forEach(u => {
+                        L.marker([u.lat, u.lng], {icon: userIcon})
+                         .bindPopup("Nearby User")
+                         .addTo(usersLayer);
+                    });
+                }
+            });
+    }
+
+    function shareTrip() {
+        const url = "{{ request.scheme }}://{{ request.get_host }}/trips/track/{{ trip.shared_link_slug }}/";
+        navigator.clipboard.writeText(url).then(() => alert('Tracking link copied!'));
     }
 </script>
 {% endblock %}

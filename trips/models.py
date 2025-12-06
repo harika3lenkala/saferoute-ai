@@ -20,6 +20,19 @@ class Trip(models.Model):
     last_known_lat = models.FloatField(null=True, blank=True)
     last_known_lng = models.FloatField(null=True, blank=True)
     shared_link_slug = models.UUIDField(default=uuid.uuid4, editable=False, unique=True)
+    
+    # Safety & Tracking Fields
+    geofence_enabled = models.BooleanField(default=True)
+    geofence_radius = models.IntegerField(default=500, help_text="Radius in meters")
+    check_in_interval = models.IntegerField(default=15, help_text="Minutes between check-ins")
+    last_check_in = models.DateTimeField(null=True, blank=True)
+    deviation_alerts_count = models.IntegerField(default=0)
+    is_delayed = models.BooleanField(default=False)
+    
+    # Speed Monitoring
+    avg_speed = models.FloatField(null=True, blank=True, help_text="km/h")
+    max_speed = models.FloatField(null=True, blank=True, help_text="km/h")
+    stopped_duration = models.IntegerField(default=0, help_text="Minutes stopped unexpectedly")
 
     def __str__(self):
         return f"Trip {self.id} by {self.user.username} ({self.status})"

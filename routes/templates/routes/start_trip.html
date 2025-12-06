@@ -1,78 +1,284 @@
 {% extends 'base.html' %}
 
 {% block content %}
-<div class="row">
-    <div class="col-md-4">
-        <div class="card mb-3">
-            <div class="card-body">
-                <h4 class="card-title">Plan Your Journey</h4>
-                <form id="routeForm">
-                    <div class="mb-3">
-                        <label class="form-label">From</label>
-                        <input type="text" id="origin" class="form-control" placeholder="Current Location" required>
+<div class="row g-4">
+    <!-- Left Panel: Search & Results -->
+    <div class="col-lg-4">
+        <div class="glass-card p-4 mb-4 fade-in">
+            <h4 class="mb-4 fw-bold text-primary">Plan Your Safe Journey</h4>
+            <form id="routeForm">
+                <div class="mb-3 position-relative">
+                    <label class="form-label fw-medium text-muted small text-uppercase ls-1">From</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-white border-end-0 text-primary"><i
+                                class="bi bi-geo-alt-fill">📍</i></span>
+                        <input type="text" id="origin" class="form-control border-start-0 ps-0"
+                            placeholder="Enter starting point..." required autocomplete="off">
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label">To</label>
-                        <input type="text" id="destination" class="form-control" placeholder="Destination" required>
+                    <div id="originSuggestions" class="list-group position-absolute w-100 shadow-lg"
+                        style="z-index: 1000; display: none;"></div>
+                </div>
+
+                <div class="mb-4 position-relative">
+                    <label class="form-label fw-medium text-muted small text-uppercase ls-1">To</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-white border-end-0 text-danger"><i
+                                class="bi bi-pin-map-fill">🎯</i></span>
+                        <input type="text" id="destination" class="form-control border-start-0 ps-0"
+                            placeholder="Enter destination..." required autocomplete="off">
                     </div>
-                    <button type="submit" class="btn btn-primary w-100">Find Safe Routes</button>
-                </form>
-            </div>
+                    <div id="destSuggestions" class="list-group position-absolute w-100 shadow-lg"
+                        style="z-index: 1000; display: none;"></div>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label fw-medium text-muted small text-uppercase ls-1">Time of Travel</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-white border-end-0 text-secondary"><i class="bi bi-clock">🕒</i></span>
+                        <input type="datetime-local" id="travelTime" class="form-control border-start-0 ps-0">
+                    </div>
+                    <div class="form-text small">We'll use this to predict safety based on time-specific data.</div>
+                </div>
+
+                <button type="submit"
+                    class="btn btn-primary w-100 py-3 fw-bold shadow-sm d-flex align-items-center justify-content-center gap-2">
+                    <span>Find Safe Routes</span>
+                    <span id="loadingSpinner" class="spinner-border spinner-border-sm d-none" role="status"></span>
+                </button>
+            </form>
         </div>
 
-        <div id="routeResults" class="d-none">
-            <h5>Suggested Routes</h5>
-            <div class="list-group" id="routeList">
+        <!-- Route Results -->
+        <div id="routeResults" class="d-none fade-in">
+            <h5 class="mb-3 fw-bold text-dark">Suggested Routes</h5>
+            <div class="d-flex flex-column gap-3" id="routeList">
                 <!-- Routes will be injected here -->
             </div>
         </div>
     </div>
 
-    <div class="col-md-8">
-        <div id="map" style="height: 500px;" class="rounded shadow"></div>
+    <!-- Right Panel: Map -->
+    <div class="col-lg-8">
+        <div class="map-container position-relative h-100" style="min-height: 600px;">
+            <div id="map" class="h-100 w-100"></div>
+            <!-- Map Overlay Controls -->
+            <div class="position-absolute top-0 end-0 m-3 p-2 glass-card d-none d-md-block"
+                style="z-index: 400; max-width: 200px;">
+                <small class="fw-bold d-block mb-2">Safety Legend</small>
+                <div class="d-flex align-items-center mb-1"><span class="badge bg-success me-2"
+                        style="width: 10px; height: 10px; padding: 0;"></span> Very Safe</div>
+                <div class="d-flex align-items-center mb-1"><span class="badge bg-warning me-2"
+                        style="width: 10px; height: 10px; padding: 0;"></span> Moderate</div>
+                <div class="d-flex align-items-center"><span class="badge bg-danger me-2"
+                        style="width: 10px; height: 10px; padding: 0;"></span> Risky</div>
+                <hr class="my-2">
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" id="heatmapToggle" checked>
+                    <label class="form-check-label small" for="heatmapToggle">Show Safety Heatmap</label>
+                </div>
+            </div>
+        </div>
     </div>
 </div>
 {% endblock %}
 
 {% block extra_js %}
+<script src="https://leaflet.github.io/Leaflet.heat/dist/leaflet-heat.js"></script>
 <script>
+    // Initialize Map
     var map = L.map('map').setView([28.6139, 77.2090], 13);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '© OpenStreetMap contributors'
     }).addTo(map);
 
+    var routeLayer = L.layerGroup().addTo(map);
+    var markersLayer = L.layerGroup().addTo(map);
+    var heatmapLayer = null;
+
+    // Load Heatmap Data
+    fetch('/safety/api/heatmap/')
+        .then(response => response.json())
+        .then(data => {
+            if (data.heatmap_data) {
+                heatmapLayer = L.heatLayer(data.heatmap_data, {
+                    radius: 25,
+                    blur: 15,
+                    maxZoom: 17,
+                    gradient: { 0.4: 'blue', 0.65: 'lime', 1: 'red' }
+                }).addTo(map);
+            }
+        });
+
+    // Toggle Heatmap
+    document.getElementById('heatmapToggle').addEventListener('change', function (e) {
+        if (e.target.checked) {
+            if (heatmapLayer) heatmapLayer.addTo(map);
+        } else {
+            if (heatmapLayer) map.removeLayer(heatmapLayer);
+        }
+    });
+
+    // Autocomplete Logic
+    function setupAutocomplete(inputId, suggestionsId) {
+        const input = document.getElementById(inputId);
+        const suggestions = document.getElementById(suggestionsId);
+        let timeout = null;
+
+        input.addEventListener('input', function () {
+            clearTimeout(timeout);
+            const query = this.value;
+
+            if (query.length < 3) {
+                suggestions.style.display = 'none';
+                return;
+            }
+
+            timeout = setTimeout(() => {
+                fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${query}&limit=5`)
+                    .then(response => response.json())
+                    .then(data => {
+                        suggestions.innerHTML = '';
+                        if (data.length > 0) {
+                            suggestions.style.display = 'block';
+                            data.forEach(item => {
+                                const div = document.createElement('a');
+                                div.className = 'list-group-item list-group-item-action cursor-pointer';
+                                div.innerHTML = `<small>${item.display_name}</small>`;
+                                div.onclick = () => {
+                                    input.value = item.display_name;
+                                    suggestions.style.display = 'none';
+                                };
+                                suggestions.appendChild(div);
+                            });
+                        } else {
+                            suggestions.style.display = 'none';
+                        }
+                    });
+            }, 500);
+        });
+
+        // Hide suggestions when clicking outside
+        document.addEventListener('click', function (e) {
+            if (e.target !== input && e.target !== suggestions) {
+                suggestions.style.display = 'none';
+            }
+        });
+    }
+
+    setupAutocomplete('origin', 'originSuggestions');
+    setupAutocomplete('destination', 'destSuggestions');
+
+    // Handle Form Submit
     document.getElementById('routeForm').addEventListener('submit', function (e) {
         e.preventDefault();
         const origin = document.getElementById('origin').value;
         const dest = document.getElementById('destination').value;
+        const btn = this.querySelector('button[type="submit"]');
+        const spinner = document.getElementById('loadingSpinner');
 
-        fetch(`/routes/api/suggest/?origin=${origin}&destination=${dest}`)
+        // Loading State
+        btn.disabled = true;
+        spinner.classList.remove('d-none');
+
+        // Clear previous results
+        routeLayer.clearLayers();
+        markersLayer.clearLayers();
+        document.getElementById('routeList').innerHTML = '';
+        document.getElementById('routeResults').classList.add('d-none');
+
+        fetch(`/routes/api/suggest/?origin=${encodeURIComponent(origin)}&destination=${encodeURIComponent(dest)}`)
             .then(response => response.json())
             .then(data => {
+                if (data.error) {
+                    alert(data.error);
+                    return;
+                }
+
                 const list = document.getElementById('routeList');
-                list.innerHTML = '';
                 document.getElementById('routeResults').classList.remove('d-none');
 
-                data.routes.forEach(route => {
-                    const item = document.createElement('a');
-                    item.className = `list-group-item list-group-item-action border-${route.color}`;
+                // Add markers for start/end
+                if (data.routes.length > 0) {
+                    const start = data.routes[0].start_point;
+                    const end = data.routes[0].end_point;
+
+                    L.marker(start).addTo(markersLayer).bindPopup('Start').openPopup();
+                    L.marker(end).addTo(markersLayer).bindPopup('Destination');
+
+                    // Fit bounds to show full route
+                    const bounds = L.latLngBounds([start, end]);
+                    map.fitBounds(bounds, { padding: [50, 50] });
+                }
+
+                data.routes.forEach((route, index) => {
+                    // Draw Route on Map
+                    const latlngs = decodeGeoJSON(route.geometry);
+                    const polyline = L.polyline(latlngs, {
+                        color: route.color === 'green' ? '#10B981' : (route.color === 'orange' ? '#F59E0B' : '#EF4444'),
+                        weight: 6,
+                        opacity: 0.8,
+                        className: 'route-path'
+                    }).addTo(routeLayer);
+
+                    // Add click handler to highlight route
+                    polyline.on('click', function () {
+                        routeLayer.eachLayer(l => l.setStyle({ opacity: 0.3, weight: 4 }));
+                        this.setStyle({ opacity: 1, weight: 8 });
+                        document.querySelectorAll('.route-card').forEach(c => c.classList.remove('selected'));
+                        document.getElementById(`route-card-${route.id}`).classList.add('selected');
+                    });
+
+                    // Create List Item
+                    const item = document.createElement('div');
+                    item.className = `glass-card p-3 route-card ${index === 0 ? 'selected' : ''}`;
+                    item.id = `route-card-${route.id}`;
+                    item.onclick = () => {
+                        routeLayer.eachLayer(l => l.setStyle({ opacity: 0.3, weight: 4 }));
+                        polyline.setStyle({ opacity: 1, weight: 8 });
+                        document.querySelectorAll('.route-card').forEach(c => c.classList.remove('selected'));
+                        item.classList.add('selected');
+                        map.fitBounds(polyline.getBounds());
+                    };
+
+                    const badgeClass = route.color === 'green' ? 'bg-success' : (route.color === 'orange' ? 'bg-warning' : 'bg-danger');
+
                     item.innerHTML = `
-                        <div class="d-flex w-100 justify-content-between">
-                            <h5 class="mb-1">${route.name}</h5>
-                            <span class="badge bg-${route.color === 'green' ? 'success' : (route.color === 'orange' ? 'warning' : 'danger')}">${route.safety_label}</span>
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h6 class="mb-0 fw-bold">${route.name}</h6>
+                            <span class="badge ${badgeClass} badge-safety shadow-sm">${route.safety_label}</span>
                         </div>
-                        <p class="mb-1">Time: ${route.time} | Dist: ${route.distance}</p>
-                        <small>Safety Score: ${route.safety_score}/100</small>
-                        <button class="btn btn-sm btn-primary mt-2 w-100" onclick="startTrip(${route.id})">Start This Trip</button>
+                        <div class="d-flex justify-content-between text-muted small mb-3">
+                            <span>⏱️ ${route.time}</span>
+                            <span>📏 ${route.distance}</span>
+                        </div>
+                        <div class="progress mb-3" style="height: 6px;">
+                            <div class="progress-bar ${badgeClass}" role="progressbar" style="width: ${route.safety_score}%"></div>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <small class="text-muted">Safety Score: <span class="fw-bold text-dark">${route.safety_score}/100</span></small>
+                            <button class="btn btn-sm btn-primary px-3" onclick="startTrip(${route.id})">Start</button>
+                        </div>
                     `;
                     list.appendChild(item);
                 });
+            })
+            .catch(err => {
+                console.error(err);
+                alert('Failed to fetch routes. Please try again.');
+            })
+            .finally(() => {
+                btn.disabled = false;
+                spinner.classList.add('d-none');
             });
     });
 
     function startTrip(routeId) {
-        // In real app, POST to create trip
         window.location.href = `/trips/create/${routeId}/`;
+    }
+
+    // Helper to decode OSRM GeoJSON geometry
+    function decodeGeoJSON(geometry) {
+        return geometry.coordinates.map(coord => [coord[1], coord[0]]);
     }
 </script>
 {% endblock %}

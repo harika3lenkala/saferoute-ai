@@ -23,27 +23,74 @@ SafeRoute AI is a Django-based web application designed to enhance women's safet
     -   `manifest.json` and `sw.js` for basic offline caching.
 
 ## How to Run Locally
-1.  **Clone/Navigate** to the project directory:
+
+### Step-by-Step Instructions
+
+1.  **Navigate** to the project directory:
     ```bash
-    cd saferoute_ai
+    cd c:\Users\Lenovo\saferoute-ai
     ```
-2.  **Install Dependencies**:
+
+2.  **Create and Activate Virtual Environment** (if not already done):
+    ```bash
+    python -m venv venv
+    .\venv\Scripts\activate
+    ```
+3.  **Install Dependencies**:
     ```bash
     pip install -r requirements.txt
     ```
-3.  **Database Setup**:
+    
+    **Important**: Make sure you have activated the virtual environment before running this command. The `requirements.txt` includes:
+    - Django 4.2
+    - djangorestframework
+    - django-environ (for .env file support)
+    - Pillow (for image handling)
+4.  **Configure Environment Variables**:
+    - A `.env` file already exists in the project root with default settings
+    - For reference, see `.env.example` for all available options
+    - **Never commit `.env` to version control** (it's in `.gitignore`)
+
+5.  **Database Setup**:
     ```bash
     python manage.py migrate
     ```
-4.  **Create Superuser** (Optional, for Admin access):
+6.  **Seed Sample Data** (Optional but recommended):
+    ```bash
+    python seed.py
+    ```
+    This will populate the database with sample safety tips, safe zones, and incident hotspots.
+
+7.  **Create Superuser** (Optional, for Admin access):
     ```bash
     python manage.py createsuperuser
     ```
-5.  **Run Server**:
+
+8.  **Run Server**:
     ```bash
     python manage.py runserver
     ```
-6.  **Access App**: Open `http://127.0.0.1:8000/` in your browser.
+
+9.  **Access App**: Open `http://127.0.0.1:8000/` in your browser.
+
+### Troubleshooting
+
+**Error: `ModuleNotFoundError: No module named 'environ'`**
+
+This means `django-environ` is not installed in your virtual environment. Fix it by:
+
+1. Make sure your virtual environment is activated (you should see `(venv)` in your terminal)
+2. Run: `pip install django-environ`
+3. Verify installation: `pip list | findstr django-environ`
+
+**Error: Database issues**
+
+If you encounter database errors, try:
+```bash
+del db.sqlite3
+python manage.py migrate
+python seed.py
+```
 
 ## Future Integrations
 -   **Real Routing API**: Replace the mock logic in `routes.views.suggest_routes` with calls to OSRM or Google Maps API.

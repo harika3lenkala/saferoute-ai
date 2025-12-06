@@ -4,95 +4,203 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}SafeRoute AI{% endblock %}</title>
-    <!-- Bootstrap 5 -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <!-- Leaflet CSS -->
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <!-- Custom CSS -->
-    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <title>SafeRoute AI - Intelligent Safety Companion</title>
+    
     <!-- PWA Manifest -->
     <link rel="manifest" href="{% static 'manifest.json' %}">
-    {% block extra_css %}{% endblock %}
-</head>
-<body class="d-flex flex-column min-vh-100">
+    <meta name="theme-color" content="#6366F1">
     
+    <!-- Fonts & Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+
     <!-- Navbar -->
-    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+    <nav class="navbar navbar-expand-lg fixed-top glass-nav">
         <div class="container">
-            <a class="navbar-brand fw-bold text-danger" href="{% url 'home' %}">SafeRoute AI</a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <a class="navbar-brand d-flex align-items-center gap-2" href="{% url 'home' %}">
+                <span class="fs-4">🛡️</span>
+                <div class="d-flex flex-column">
+                    <span class="fw-bold text-primary lh-1">SafeRoute</span>
+                    <span class="small text-muted lh-1" style="font-size: 0.7rem; letter-spacing: 2px;">AI</span>
+                </div>
+            </a>
+            <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
                 <span class="navbar-toggler-icon"></span>
             </button>
             <div class="collapse navbar-collapse" id="navbarNav">
-                <ul class="navbar-nav ms-auto">
-                    <li class="nav-item"><a class="nav-link" href="{% url 'home' %}">Home</a></li>
+                <ul class="navbar-nav ms-auto align-items-center gap-lg-3">
+                    <li class="nav-item">
+                        <button class="btn btn-link nav-link" id="theme-toggle" title="Toggle Dark Mode">
+                            <i class="bi bi-moon-fill" id="theme-icon"></i>
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link fw-medium" href="{% url 'home' %}">Home</a>
+                    </li>
                     {% if user.is_authenticated %}
-                        <li class="nav-item"><a class="nav-link" href="{% url 'start_trip' %}">Start Trip</a></li>
-                        <li class="nav-item"><a class="nav-link" href="{% url 'my_trips' %}">My Trips</a></li>
-                        <li class="nav-item"><a class="nav-link" href="{% url 'safety_tips' %}">Safety Tips</a></li>
-                        <li class="nav-item"><a class="nav-link" href="{% url 'profile' %}">Profile</a></li>
                         <li class="nav-item">
-                            <form action="{% url 'logout' %}" method="post" class="d-inline">
-                                {% csrf_token %}
-                                <button type="submit" class="nav-link btn btn-link" style="text-decoration: none;">Logout</button>
-                            </form>
+                            <a class="nav-link fw-medium" href="{% url 'dashboard' %}">Dashboard</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link fw-medium" href="{% url 'start_trip' %}">Start Trip</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link fw-medium" href="{% url 'safety_tips' %}">Safety Tips</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link fw-medium text-danger" href="{% url 'report_incident' %}">Report Incident</a>
+                        </li>
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle d-flex align-items-center gap-2" href="#" role="button" data-bs-toggle="dropdown">
+                                <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 32px; height: 32px;">
+                                    {{ user.username|make_list|first|upper }}
+                                </div>
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end border-0 shadow-lg p-2 rounded-4">
+                                <li><a class="dropdown-item rounded-3" href="{% url 'profile' %}">👤 Profile</a></li>
+                                <li><a class="dropdown-item rounded-3" href="{% url 'settings' %}">⚙️ Settings</a></li>
+                                {% if user.is_superuser %}
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item rounded-3 text-primary" href="{% url 'admin_dashboard' %}">📊 Admin Dashboard</a></li>
+                                {% endif %}
+                                <li><hr class="dropdown-divider"></li>
+                                <li>
+                                    <form action="{% url 'logout' %}" method="post">
+                                        {% csrf_token %}
+                                        <button type="submit" class="dropdown-item rounded-3 text-danger">🚪 Logout</button>
+                                    </form>
+                                </li>
+                            </ul>
                         </li>
                     {% else %}
-                        <li class="nav-item"><a class="nav-link" href="{% url 'login' %}">Login</a></li>
-                        <li class="nav-item"><a class="nav-link" href="{% url 'signup' %}">Signup</a></li>
+                        <li class="nav-item">
+                            <a class="nav-link fw-medium" href="{% url 'login' %}">Login</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="btn btn-primary px-4 rounded-pill shadow-sm" href="{% url 'signup' %}">Sign Up</a>
+                        </li>
                     {% endif %}
                 </ul>
             </div>
         </div>
     </nav>
 
-    <!-- Global SOS Button (Visible if logged in) -->
+    <!-- Main Content -->
+    <main class="container py-5 mt-5 min-vh-100">
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} alert-dismissible fade show glass-card border-0 mb-4" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+        
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Global SOS Button (Visible when logged in) -->
     {% if user.is_authenticated %}
-    <div class="position-fixed bottom-0 end-0 p-3" style="z-index: 1050;">
-        <a href="{% url 'sos_trigger' %}" class="btn btn-danger btn-lg rounded-circle shadow-lg p-4 fw-bold">SOS</a>
+    <div class="position-fixed bottom-0 end-0 m-4" style="z-index: 1050;">
+        <a href="{% url 'sos_trigger' %}" class="sos-btn text-decoration-none" title="Emergency SOS">
+            SOS
+        </a>
     </div>
     {% endif %}
 
-    <!-- Main Content -->
-    <main class="flex-grow-1">
-        <div class="container mt-4">
-            {% if messages %}
-                {% for message in messages %}
-                    <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
-                        {{ message }}
-                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                    </div>
-                {% endfor %}
-            {% endif %}
-            {% block content %}{% endblock %}
-        </div>
-    </main>
-
     <!-- Footer -->
-    <footer class="bg-dark text-white text-center py-3 mt-auto">
+    <footer class="bg-white border-top py-5 mt-auto">
         <div class="container">
-            <small>&copy; 2025 SafeRoute AI. Stay Safe.</small>
+            <div class="row g-4">
+                <div class="col-lg-4">
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <span class="fs-4">🛡️</span>
+                        <span class="fw-bold text-dark">SafeRoute AI</span>
+                    </div>
+                    <p class="text-muted small">Empowering women to travel fearlessly with intelligent route prediction and real-time safety monitoring.</p>
+                </div>
+                <div class="col-lg-2 col-6">
+                    <h6 class="fw-bold mb-3">Features</h6>
+                    <ul class="list-unstyled small text-muted">
+                        <li class="mb-2"><a href="#" class="text-decoration-none text-muted">Smart Routing</a></li>
+                        <li class="mb-2"><a href="#" class="text-decoration-none text-muted">Live Tracking</a></li>
+                        <li class="mb-2"><a href="#" class="text-decoration-none text-muted">SOS Alerts</a></li>
+                    </ul>
+                </div>
+                <div class="col-lg-2 col-6">
+                    <h6 class="fw-bold mb-3">Resources</h6>
+                    <ul class="list-unstyled small text-muted">
+                        <li class="mb-2"><a href="{% url 'safety_tips' %}" class="text-decoration-none text-muted">Safety Tips</a></li>
+                        <li class="mb-2"><a href="#" class="text-decoration-none text-muted">Community</a></li>
+                        <li class="mb-2"><a href="#" class="text-decoration-none text-muted">Help Center</a></li>
+                    </ul>
+                </div>
+                <div class="col-lg-4">
+                    <h6 class="fw-bold mb-3">Emergency Contacts</h6>
+                    <p class="small text-muted mb-1">Police: <span class="fw-bold text-dark">100</span></p>
+                    <p class="small text-muted mb-1">Women Helpline: <span class="fw-bold text-dark">1091</span></p>
+                    <p class="small text-muted">Ambulance: <span class="fw-bold text-dark">102</span></p>
+                </div>
+            </div>
+            <hr class="my-4">
+            <div class="text-center small text-muted">
+                &copy; {% now "Y" %} SafeRoute AI. All rights reserved.
+            </div>
         </div>
     </footer>
 
-    <!-- Bootstrap JS -->
+    <!-- Scripts -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <!-- Leaflet JS -->
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    {% block extra_js %}{% endblock %}
     
+    <!-- Service Worker Registration -->
     <script>
-        // Service Worker Registration
         if ('serviceWorker' in navigator) {
-            navigator.serviceWorker.register('/static/sw.js')
-            .then(function(registration) {
-                console.log('Service Worker Registered');
-            })
-            .catch(function(error) {
-                console.log('Service Worker Registration Failed');
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/static/sw.js')
+                    .then(reg => console.log('SW registered'))
+                    .catch(err => console.log('SW failed', err));
             });
         }
     </script>
+    
+    <!-- Theme Toggle Script -->
+    <script>
+        const toggleBtn = document.getElementById('theme-toggle');
+        const themeIcon = document.getElementById('theme-icon');
+        const html = document.documentElement;
+
+        // Check local storage
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        html.setAttribute('data-theme', savedTheme);
+        updateIcon(savedTheme);
+
+        toggleBtn.addEventListener('click', () => {
+            const currentTheme = html.getAttribute('data-theme');
+            const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+            
+            html.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            updateIcon(newTheme);
+        });
+
+        function updateIcon(theme) {
+            if (theme === 'dark') {
+                themeIcon.classList.remove('bi-moon-fill');
+                themeIcon.classList.add('bi-sun-fill');
+            } else {
+                themeIcon.classList.remove('bi-sun-fill');
+                themeIcon.classList.add('bi-moon-fill');
+            }
+        }
+    </script>
+    {% block extra_js %}{% endblock %}
 </body>
 </html>

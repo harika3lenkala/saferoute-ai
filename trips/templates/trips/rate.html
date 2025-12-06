@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="glass-card p-4 text-center">
+            <div class="mb-4">
+                <span class="display-1">🎉</span>
+            </div>
+            <h3 class="fw-bold mb-2">Trip Completed!</h3>
+            <p class="text-muted mb-4">You arrived safely at <strong>{{ trip.destination }}</strong>.</p>
+
+            <form method="post">
+                {% csrf_token %}
+
+                <div class="mb-4">
+                    <label class="form-label fw-bold d-block">How was your journey?</label>
+                    <div class="rating-stars fs-2 text-warning cursor-pointer">
+                        <i class="bi bi-star" data-value="1"></i>
+                        <i class="bi bi-star" data-value="2"></i>
+                        <i class="bi bi-star" data-value="3"></i>
+                        <i class="bi bi-star" data-value="4"></i>
+                        <i class="bi bi-star" data-value="5"></i>
+                    </div>
+                    <input type="hidden" name="rating" id="ratingInput" required>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label fw-bold">Perceived Safety (0-100)</label>
+                    <input type="range" class="form-range" name="safety_score" min="0" max="100" value="80"
+                        oninput="this.nextElementSibling.value = this.value">
+                    <output class="fw-bold text-primary">80</output>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label fw-bold">Comments</label>
+                    <textarea name="comment" class="form-control" rows="3"
+                        placeholder="Any safety issues? Lighting? Crowds?"></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100 py-2 fw-bold">Submit & Earn Points</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const stars = document.querySelectorAll('.rating-stars i');
+    const input = document.getElementById('ratingInput');
+
+    stars.forEach(star => {
+        star.addEventListener('click', function () {
+            const value = this.dataset.value;
+            input.value = value;
+
+            stars.forEach(s => {
+                if (s.dataset.value <= value) {
+                    s.classList.remove('bi-star');
+                    s.classList.add('bi-star-fill');
+                } else {
+                    s.classList.remove('bi-star-fill');
+                    s.classList.add('bi-star');
+                }
+            });
+        });
+    });
+</script>
+{% endblock %}

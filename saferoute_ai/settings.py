@@ -52,6 +52,8 @@ INSTALLED_APPS = [
     'safety',
     'routes',
     'trips',
+    'communication',
+    'gamification',
 ]
 
 MIDDLEWARE = [
@@ -140,3 +142,10 @@ import os
 STATICFILES_DIRS = [
     os.path.join(BASE_DIR, "core/static"),
 ]
+
+# Media files (User uploads)
+MEDIA_URL = '/media/'
+MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
+
+# Site URL for Notifications
+SITE_URL = 'http://127.0.0.1:8000'
