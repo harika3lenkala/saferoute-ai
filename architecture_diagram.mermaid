@@ -1,0 +1,33 @@
+graph TD
+    subgraph Mobile Device
+        UI[Flutter UI]
+        subgraph Logic
+            Battery[Battery Manager]
+            Network[Network Info]
+            Sync[Sync Service]
+            ML[TFLite Model]
+            Nav[Offline Nav Service]
+        end
+        subgraph Storage
+            SQL[SQLite DB]
+            Tiles[Map Tiles]
+        end
+    end
+
+    subgraph Backend Server
+        API[Django REST API]
+        DB[(PostgreSQL/SQLite)]
+    end
+
+    UI --> Nav
+    UI --> ML
+    UI --> Battery
+    
+    Sync --> API
+    Sync --> SQL
+    Sync --> Network
+    
+    Nav --> SQL
+    Nav --> Tiles
+    
+    API --> DB

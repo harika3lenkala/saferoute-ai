@@ -8,6 +8,7 @@ class Route(models.Model):
     base_distance = models.FloatField(help_text="Distance in km")
     estimated_time = models.IntegerField(help_text="Time in minutes")
     created_at = models.DateTimeField(auto_now_add=True)
+    last_updated = models.DateTimeField(auto_now=True)
 
     def __str__(self):
         return f"{self.origin} to {self.destination} ({self.base_distance}km)"

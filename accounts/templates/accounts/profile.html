@@ -83,9 +83,14 @@
                                 </div>
                             </div>
                         </div>
-                        <a href="{% url 'delete_contact' contact.id %}" class="btn btn-light text-danger btn-sm rounded-circle p-2" onclick="return confirm('Remove this contact?')" title="Remove">
-                            <i class="bi bi-trash-fill"></i>
-                        </a>
+                        <div class="d-flex gap-2">
+                            <a href="tel:{{ contact.phone_number }}" class="btn btn-light text-success btn-sm rounded-circle p-2" title="Call">
+                                <i class="bi bi-telephone-fill"></i>
+                            </a>
+                            <a href="{% url 'delete_contact' contact.id %}" class="btn btn-light text-danger btn-sm rounded-circle p-2" onclick="return confirm('Remove this contact?')" title="Remove">
+                                <i class="bi bi-trash-fill"></i>
+                            </a>
+                        </div>
                     </div>
                     {% endfor %}
                 </div>

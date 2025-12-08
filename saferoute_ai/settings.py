@@ -54,6 +54,9 @@ INSTALLED_APPS = [
     'trips',
     'communication',
     'gamification',
+    'sos',
+    'analytics',
+    'api',
 ]
 
 MIDDLEWARE = [
@@ -149,3 +152,16 @@ MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 
 # Site URL for Notifications
 SITE_URL = 'http://127.0.0.1:8000'
+
+REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': (
+        'rest_framework_simplejwt.authentication.JWTAuthentication',
+        'rest_framework.authentication.SessionAuthentication', # Keep session for web
+    ),
+}
+
+from datetime import timedelta
+SIMPLE_JWT = {
+    'ACCESS_TOKEN_LIFETIME': timedelta(days=1), # Long life for demo
+    'REFRESH_TOKEN_LIFETIME': timedelta(days=7),
+}

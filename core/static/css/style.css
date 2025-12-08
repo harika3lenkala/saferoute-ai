@@ -67,6 +67,15 @@ body {
     border-radius: 1rem;
     box-shadow: var(--shadow-lg);
     transition: background 0.3s ease, border-color 0.3s ease;
+    color: var(--text-main);
+}
+
+[data-theme="dark"] .glass-card {
+    color: var(--text-main);
+}
+
+[data-theme="dark"] .text-muted {
+    color: var(--text-muted) !important;
 }
 
 .glass-nav {
@@ -229,4 +238,41 @@ footer a:hover {
 
 .leaflet-container {
     font-family: 'Inter', sans-serif;
+}
+
+/* Dark Mode Text Fixes */
+[data-theme="dark"] h1,
+[data-theme="dark"] h2,
+[data-theme="dark"] h3,
+[data-theme="dark"] h4,
+[data-theme="dark"] h5,
+[data-theme="dark"] h6 {
+    color: var(--text-main) !important;
+}
+
+[data-theme="dark"] p,
+[data-theme="dark"] .lead,
+[data-theme="dark"] .display-3,
+[data-theme="dark"] .display-4,
+[data-theme="dark"] .display-5 {
+    color: var(--text-main) !important;
+}
+
+[data-theme="dark"] .glass-card h3,
+[data-theme="dark"] .glass-card h5,
+[data-theme="dark"] .glass-card p {
+    color: var(--text-main) !important;
+}
+
+[data-theme="dark"] .glass-card .text-muted {
+    color: var(--text-muted) !important;
+}
+
+[data-theme="dark"] .btn-outline-primary {
+    color: var(--primary) !important;
+    border-color: var(--primary) !important;
+}
+
+[data-theme="dark"] small {
+    color: var(--text-muted) !important;
 }

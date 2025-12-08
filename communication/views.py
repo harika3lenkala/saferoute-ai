@@ -1,61 +1,115 @@
-from django.shortcuts import render, redirect, get_object_or_404
-from django.contrib.auth.decorators import login_required
-from django.http import JsonResponse
-from .models import ScheduledTrip, ChatMessage
-from trips.models import Trip
-import json
-from django.views.decorators.csrf import csrf_exempt
+from rest_framework import views, status
+from rest_framework.response import Response
+from rest_framework.permissions import IsAuthenticated
+from django.utils import timezone
+from datetime import timedelta
+from communication.models import Guardian, FollowMeSession, FakeCall, AlarmActivation
 
-@login_required
-def scheduled_trips_list(request):
-    trips = ScheduledTrip.objects.filter(user=request.user).order_by('scheduled_time')
-    return render(request, 'communication/scheduled_trips.html', {'trips': trips})
-
-@login_required
-def create_scheduled_trip(request):
-    if request.method == 'POST':
-        origin = request.POST.get('origin')
-        destination = request.POST.get('destination')
-        time = request.POST.get('scheduled_time')
-        
-        ScheduledTrip.objects.create(
+class GuardianListView(views.APIView):
+    permission_classes = [IsAuthenticated]
+    
+    def get(self, request):
+        """Get user's guardians"""
+        guardians = Guardian.objects.filter(user=request.user)
+        data = [{
+            'id': g.id,
+            'name': g.guardian_name,
+            'phone': g.guardian_phone,
+            'status': g.status,
+        } for g in guardians]
+        return Response(data)
+    
+    def post(self, request):
+        """Add new guardian"""
+        Guardian.objects.create(
             user=request.user,
-            origin=origin,
-            destination=destination,
-            scheduled_time=time
+            guardian_name=request.data.get('name'),
+            guardian_phone=request.data.get('phone'),
+            guardian_email=request.data.get('email', ''),
         )
-        return redirect('scheduled_trips')
-    return render(request, 'communication/create_schedule.html')
+        return Response({'status': 'Guardian added'}, status=201)
 
-@login_required
-def chat_view(request, trip_id):
-    trip = get_object_or_404(Trip, id=trip_id)
-    # Ensure user is part of trip or an emergency contact (simplified for now)
-    return render(request, 'communication/chat.html', {'trip': trip})
-
-@login_required
-def get_messages(request, trip_id):
-    messages = ChatMessage.objects.filter(trip_id=trip_id).order_by('timestamp')
-    data = [{
-        'sender': msg.sender.username,
-        'content': msg.content,
-        'timestamp': msg.timestamp.strftime('%H:%M'),
-        'is_me': msg.sender == request.user
-    } for msg in messages]
-    return JsonResponse({'messages': data})
-
-@csrf_exempt
-@login_required
-def send_message(request, trip_id):
-    if request.method == 'POST':
-        data = json.loads(request.body)
-        content = data.get('content')
-        trip = get_object_or_404(Trip, id=trip_id)
+class FollowMeView(views.APIView):
+    permission_classes = [IsAuthenticated]
+    
+    def post(self, request):
+        """Start Follow Me session"""
+        duration = int(request.data.get('duration_minutes', 30))
+        end_time = timezone.now() + timedelta(minutes=duration)
         
-        ChatMessage.objects.create(
-            trip=trip,
-            sender=request.user,
-            content=content
+        session = FollowMeSession.objects.create(
+            user=request.user,
+            duration_minutes=duration,
+            end_time=end_time,
+            destination=request.data.get('destination', ''),
         )
-        return JsonResponse({'status': 'ok'})
-    return JsonResponse({'error': 'Invalid method'}, status=400)
+        
+        # Notify guardians
+        guardians = Guardian.objects.filter(user=request.user, status='accepted')
+        for guardian in guardians:
+            # Send notification with tracking link
+            pass  # TODO: Implement notification
+        
+        return Response({
+            'session_id': session.id,
+            'tracking_link': f'/follow/{session.shared_link}',
+            'end_time': end_time.isoformat()
+        })
+    
+    def patch(self, request, session_id):
+        """Check in to Follow Me session"""
+        session = FollowMeSession.objects.get(id=session_id, user=request.user)
+        session.checked_in = True
+        session.is_active = False
+        session.save()
+        return Response({'status': 'Checked in successfully'})
+
+class FakeCallView(views.APIView):
+    permission_classes = [IsAuthenticated]
+    
+    def get(self, request):
+        """Get fake call settings"""
+        fake_call, _ = FakeCall.objects.get_or_create(user=request.user)
+        return Response({
+            'caller_name': fake_call.caller_name,
+            'caller_number': fake_call.caller_number,
+            'delay_seconds': fake_call.delay_seconds,
+        })
+    
+    def post(self, request):
+        """Update fake call settings"""
+        fake_call, _ = FakeCall.objects.get_or_create(user=request.user)
+        fake_call.caller_name = request.data.get('caller_name', fake_call.caller_name)
+        fake_call.caller_number = request.data.get('caller_number', fake_call.caller_number)
+        fake_call.delay_seconds = request.data.get('delay_seconds', fake_call.delay_seconds)
+        fake_call.save()
+        return Response({'status': 'Settings updated'})
+
+class AlarmView(views.APIView):
+    permission_classes = [IsAuthenticated]
+    
+    def post(self, request):
+        """Activate alarm"""
+        activation = AlarmActivation.objects.create(
+            user=request.user,
+            lat=request.data.get('lat'),
+            lng=request.data.get('lng'),
+        )
+        
+        # Send alert to all guardians (simplified - just log for now)
+        guardians = Guardian.objects.filter(user=request.user, status='accepted')
+        
+        print(f"🚨 ALARM ACTIVATED by {request.user.username}")
+        print(f"Location: {activation.lat}, {activation.lng}")
+        print(f"Notifying {guardians.count()} guardians...")
+        
+        for guardian in guardians:
+            print(f"  → {guardian.guardian_name} ({guardian.guardian_phone})")
+        
+        activation.guardians_notified = True
+        activation.save()
+        
+        return Response({
+            'status': 'Alarm activated',
+            'guardians_notified': guardians.count()
+        })

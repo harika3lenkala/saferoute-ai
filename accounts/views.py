@@ -25,8 +25,8 @@ def signup(request):
         form = SignUpForm(request.POST)
         if form.is_valid():
             user = form.save()
-            login(request, user)
-            return redirect('home')
+            # Redirect to login instead of auto-login
+            return redirect('login')
     else:
         form = SignUpForm()
     return render(request, 'accounts/signup.html', {'form': form})
@@ -60,10 +60,16 @@ def delete_contact(request, contact_id):
 @login_required
 def edit_profile(request):
     if request.method == 'POST':
+        # Update user email
+        request.user.email = request.POST.get('email', request.user.email)
+        request.user.save()
+        
+        # Update profile
         profile = request.user.profile
-        profile.full_name = request.POST.get('full_name')
-        profile.phone_number = request.POST.get('phone_number')
-        profile.primary_location = request.POST.get('primary_location')
+        profile.full_name = request.POST.get('full_name', profile.full_name)
+        profile.phone_number = request.POST.get('phone_number', profile.phone_number)
+        profile.is_visible_to_others = request.POST.get('share_location') == 'on'
         profile.save()
-        return redirect('profile')
-    return redirect('profile')
+        
+        return redirect('settings')
+    return redirect('settings')

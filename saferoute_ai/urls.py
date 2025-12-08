@@ -11,6 +11,7 @@ urlpatterns = [
     path('trips/', include('trips.urls')),
     path('safety/', include('safety.urls')),
     path('communication/', include('communication.urls')),
+    path('api/', include('api.urls')),
 ]
 
 if settings.DEBUG:

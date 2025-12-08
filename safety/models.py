@@ -15,6 +15,7 @@ class IncidentHotspot(models.Model):
     description = models.TextField(blank=True)
     reported_at = models.DateTimeField(auto_now_add=True)
     verified = models.BooleanField(default=False)
+    last_updated = models.DateTimeField(auto_now=True)
 
     def __str__(self):
         return f"{self.type} ({self.severity}) at {self.lat}, {self.lng}"
@@ -32,6 +33,7 @@ class SafeZone(models.Model):
     lng = models.FloatField()
     description = models.TextField(blank=True)
     notes = models.TextField(blank=True, help_text="Operational hours, etc.")
+    last_updated = models.DateTimeField(auto_now=True)
 
     def __str__(self):
         return f"{self.name} ({self.type})"
@@ -41,6 +43,7 @@ class SafetyTip(models.Model):
     content = models.TextField()
     category = models.CharField(max_length=100, default='General')
     priority = models.IntegerField(default=0, help_text="Higher number means higher priority")
+    last_updated = models.DateTimeField(auto_now=True)
 
     def __str__(self):
         return self.title
@@ -59,6 +62,7 @@ class UserIncidentReport(models.Model):
     image = models.ImageField(upload_to='incidents/', blank=True, null=True)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='Pending')
     created_at = models.DateTimeField(auto_now_add=True)
+    last_updated = models.DateTimeField(auto_now=True)
 
     def __str__(self):
         return f"Report by {self.user} - {self.type}"

@@ -17,6 +17,9 @@ class NotificationService:
         
         if alert_type == 'SOS':
             body = f"SOS Triggered! {trip.user.first_name} has pressed the panic button.\n"
+        elif alert_type == 'START':
+            subject = f"Trip Started: {trip.user.first_name} is on the way."
+            body = f"{trip.user.first_name} has started a trip from {trip.origin} to {trip.destination}.\n"
         elif alert_type == 'DEVIATION':
             body = f"Route Deviation Detected. {trip.user.first_name} is off the planned route.\n"
         elif alert_type == 'STOP':

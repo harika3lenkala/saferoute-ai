@@ -13,7 +13,7 @@
                         <span class="input-group-text bg-white border-end-0 text-primary"><i
                                 class="bi bi-geo-alt-fill">📍</i></span>
                         <input type="text" id="origin" class="form-control border-start-0 ps-0"
-                            placeholder="Enter starting point..." required autocomplete="off">
+                            placeholder="e.g., Delhi, India Gate, Connaught Place..." required autocomplete="off">
                     </div>
                     <div id="originSuggestions" class="list-group position-absolute w-100 shadow-lg"
                         style="z-index: 1000; display: none;"></div>
@@ -25,7 +25,7 @@
                         <span class="input-group-text bg-white border-end-0 text-danger"><i
                                 class="bi bi-pin-map-fill">🎯</i></span>
                         <input type="text" id="destination" class="form-control border-start-0 ps-0"
-                            placeholder="Enter destination..." required autocomplete="off">
+                            placeholder="e.g., Mumbai, Red Fort, Qutub Minar..." required autocomplete="off">
                     </div>
                     <div id="destSuggestions" class="list-group position-absolute w-100 shadow-lg"
                         style="z-index: 1000; display: none;"></div>
@@ -190,7 +190,21 @@
             .then(response => response.json())
             .then(data => {
                 if (data.error) {
-                    alert(data.error);
+                    // Create a detailed error message
+                    let errorMsg = data.error + '\n\n';
+                    
+                    if (data.suggestions && data.suggestions.length > 0) {
+                        errorMsg += 'Suggestions:\n';
+                        data.suggestions.forEach((suggestion, idx) => {
+                            errorMsg += `${idx + 1}. ${suggestion}\n`;
+                        });
+                    }
+                    
+                    if (data.demo_locations && data.demo_locations.length > 0) {
+                        errorMsg += '\nDemo Locations:\n' + data.demo_locations.join(', ');
+                    }
+                    
+                    alert(errorMsg);
                     return;
                 }
 

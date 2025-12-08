@@ -31,6 +31,11 @@ class TripTracker:
                 self.trip.deviation_alerts_count += 1
                 self.trip.save()
                 alerts.append("Route Deviation Detected")
+                
+                # Auto-trigger SOS if deviation count exceeds threshold
+                if self.trip.deviation_alerts_count >= 3:
+                    self._trigger_auto_sos("Multiple route deviations detected")
+                    alerts.append("AUTO-SOS TRIGGERED: Off-route")
 
         # 2. Check Speed / Stops
         if speed is not None:
@@ -41,12 +46,14 @@ class TripTracker:
             
             if self.trip.stopped_duration > 10: # Stopped for > 10 mins
                 alerts.append("Unusual Stop Detected")
+                self._trigger_auto_sos("Unusual stop detected")
             
             self.trip.save()
 
         # 3. Check Check-in Status
         if self._is_check_in_overdue():
             alerts.append("Missed Check-in")
+            self._trigger_auto_sos("Missed check-in")
 
         return alerts
 
@@ -117,3 +124,26 @@ class TripTracker:
         c = 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
         
         return R * c
+
+    def _trigger_auto_sos(self, reason):
+        """
+        Automatically trigger SOS alert when dangerous situation detected
+        """
+        from core.notifications import send_emergency_alert
+        
+        # Mark trip as alert status
+        self.trip.status = 'alert'
+        self.trip.save()
+        
+        # Send notifications to emergency contacts
+        try:
+            send_emergency_alert(
+                user=self.trip.user,
+                trip=self.trip,
+                alert_type='AUTO-SOS',
+                reason=reason,
+                location=(self.trip.last_known_lat, self.trip.last_known_lng)
+            )
+            print(f"Auto-SOS triggered for trip {self.trip.id}: {reason}")
+        except Exception as e:
+            print(f"Failed to send auto-SOS: {e}")

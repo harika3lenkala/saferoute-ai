@@ -29,23 +29,16 @@
             <p class="text-muted small text-uppercase fw-bold">Total Trips</p>
         </div>
     </div>
-    <div class="col-md-4">
+    <div class="col-md-6">
         <div class="glass-card p-3 text-center h-100">
             <div class="display-5 fw-bold text-success mb-1">{{ avg_safety }}%</div>
             <p class="text-muted small text-uppercase fw-bold">Safety Score</p>
         </div>
     </div>
-    <div class="col-md-4">
-        <div class="glass-card p-3 text-center h-100">
-            <div class="display-5 fw-bold text-warning mb-1">{{ points.total_points }}</div>
-            <p class="text-muted small text-uppercase fw-bold">Points Earned</p>
-            <span class="badge bg-warning text-dark rounded-pill">Level {{ points.level }}</span>
-        </div>
-    </div>
 
-    <!-- Recent Activity & Badges -->
-    <div class="col-lg-8">
-        <div class="glass-card p-4 h-100">
+    <!-- Recent Activity -->
+    <div class="col-12">
+        <div class="glass-card p-4">
             <div class="d-flex justify-content-between align-items-center mb-4">
                 <h5 class="fw-bold mb-0">Recent Activity</h5>
                 <a href="{% url 'my_trips' %}" class="btn btn-sm btn-outline-primary">View All</a>
@@ -79,27 +72,6 @@
                 <a href="{% url 'start_trip' %}" class="btn btn-primary">Start a Trip</a>
             </div>
             {% endif %}
-        </div>
-    </div>
-
-    <div class="col-lg-4">
-        <div class="glass-card p-4 h-100">
-            <h5 class="fw-bold mb-4">Your Badges</h5>
-            <div class="row g-3">
-                {% for ub in badges %}
-                <div class="col-6 text-center">
-                    <div class="p-3 bg-white rounded-3 shadow-sm h-100">
-                        <div class="fs-1 mb-2">{{ ub.badge.icon }}</div>
-                        <small class="fw-bold d-block">{{ ub.badge.name }}</small>
-                    </div>
-                </div>
-                {% empty %}
-                <div class="col-12 text-center py-4">
-                    <span class="fs-1 opacity-50">🏆</span>
-                    <p class="text-muted small mt-2">Complete trips to earn badges!</p>
-                </div>
-                {% endfor %}
-            </div>
         </div>
     </div>
 </div>

@@ -19,6 +19,10 @@ def create_trip(request, route_id):
         destination=route.destination,
         status='ongoing'
     )
+    
+    # Notify contacts
+    NotificationService.send_alert(trip, 'START')
+    
     return redirect('trip_detail', trip_id=trip.id)
 
 @login_required

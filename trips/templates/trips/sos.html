@@ -8,8 +8,21 @@
         <hr>
         <p>Help is on the way. Stay calm and stay in a safe place if possible.</p>
         <div class="mt-4">
-            <a href="tel:100" class="btn btn-dark btn-lg px-5">Call Police (100)</a>
-            <a href="{% url 'home' %}" class="btn btn-outline-danger btn-lg px-5">Return Home</a>
+            <a href="tel:100" class="btn btn-dark btn-lg px-5 mb-3 w-100">Call Police (100)</a>
+            
+            {% if user.emergency_contacts.all %}
+            <div class="d-grid gap-2 mb-3">
+                {% for contact in user.emergency_contacts.all %}
+                <a href="tel:{{ contact.phone_number }}" class="btn btn-outline-danger btn-lg fw-bold">
+                    Call {{ contact.name }} ({{ contact.relationship }})
+                </a>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <div class="mt-4">
+                <a href="{% url 'home' %}" class="btn btn-link text-muted">Return Home</a>
+            </div>
         </div>
     </div>
 </div>

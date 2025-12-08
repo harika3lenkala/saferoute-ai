@@ -14,6 +14,7 @@ class UserProfile(models.Model):
     primary_location = models.CharField(max_length=255, blank=True, help_text="City or Area")
     is_visible_to_others = models.BooleanField(default=False, help_text="Allow nearby users to see your location")
     reputation_score = models.IntegerField(default=0, help_text="Score based on verified reports and safe trips")
+    last_updated = models.DateTimeField(auto_now=True)
 
     def __str__(self):
         return f"{self.user.username} - {self.full_name}"
@@ -24,6 +25,7 @@ class EmergencyContact(models.Model):
     phone_number = models.CharField(max_length=20)
     relationship = models.CharField(max_length=50, blank=True)
     preferred_method = models.CharField(max_length=20, default='SMS', choices=[('SMS', 'SMS'), ('Call', 'Call'), ('Email', 'Email')])
+    last_updated = models.DateTimeField(auto_now=True)
 
     def __str__(self):
         return f"{self.name} ({self.relationship}) for {self.user.username}"

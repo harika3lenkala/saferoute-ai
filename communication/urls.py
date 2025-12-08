@@ -2,9 +2,12 @@ from django.urls import path
 from . import views
 
 urlpatterns = [
-    path('schedule/', views.scheduled_trips_list, name='scheduled_trips'),
-    path('schedule/create/', views.create_scheduled_trip, name='create_schedule'),
-    path('chat/<int:trip_id>/', views.chat_view, name='trip_chat'),
-    path('chat/<int:trip_id>/messages/', views.get_messages, name='get_messages'),
-    path('chat/<int:trip_id>/send/', views.send_message, name='send_message'),
+    # Existing URLs (if any)
+    
+    # bSafe Features
+    path('guardians/', views.GuardianListView.as_view(), name='guardian_list'),
+    path('follow-me/', views.FollowMeView.as_view(), name='follow_me_start'),
+    path('follow-me/<int:session_id>/checkin/', views.FollowMeView.as_view(), name='follow_me_checkin'),
+    path('fake-call/', views.FakeCallView.as_view(), name='fake_call'),
+    path('alarm/', views.AlarmView.as_view(), name='alarm'),
 ]
