@@ -194,14 +194,10 @@
                     let errorMsg = data.error + '\n\n';
                     
                     if (data.suggestions && data.suggestions.length > 0) {
-                        errorMsg += 'Suggestions:\n';
+                        errorMsg += 'Tips:\n';
                         data.suggestions.forEach((suggestion, idx) => {
                             errorMsg += `${idx + 1}. ${suggestion}\n`;
                         });
-                    }
-                    
-                    if (data.demo_locations && data.demo_locations.length > 0) {
-                        errorMsg += '\nDemo Locations:\n' + data.demo_locations.join(', ');
                     }
                     
                     alert(errorMsg);

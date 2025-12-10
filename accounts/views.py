@@ -68,8 +68,10 @@ def edit_profile(request):
         profile = request.user.profile
         profile.full_name = request.POST.get('full_name', profile.full_name)
         profile.phone_number = request.POST.get('phone_number', profile.phone_number)
-        profile.is_visible_to_others = request.POST.get('share_location') == 'on'
+        profile.primary_location = request.POST.get('primary_location', profile.primary_location)
+        # Handle checkbox if present (hidden input trick or check for key existence)
+        # profile.is_visible_to_others = request.POST.get('share_location') == 'on' 
         profile.save()
         
-        return redirect('settings')
-    return redirect('settings')
+        return redirect('profile')
+    return redirect('profile')

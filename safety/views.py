@@ -99,3 +99,7 @@ def verify_action(request, report_id, action):
         report.save()
         
     return redirect('verify_list')
+
+
+def safety_tips(request):
+    return render(request, 'safety/tips.html')

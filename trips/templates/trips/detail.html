@@ -64,9 +64,14 @@
             </div>
 
             <div class="d-grid gap-2">
-                <a href="{% url 'sos_trigger' %}" class="btn btn-danger btn-lg fw-bold shadow-sm">
+                <button id="sosBtn" onclick="triggerSOS()" class="btn btn-danger btn-lg fw-bold shadow-sm">
                     ⚠️ TRIGGER SOS
-                </a>
+                </button>
+                <form id="sosForm" action="{% url 'sos_trigger' %}" method="POST" style="display:none;">
+                    {% csrf_token %}
+                    <input type="hidden" name="lat" id="sosLat">
+                    <input type="hidden" name="lng" id="sosLng">
+                </form>
                 <button class="btn btn-outline-primary fw-medium" onclick="shareTrip()">
                     🔗 Share Live Location
                 </button>
@@ -129,16 +134,31 @@
         map.setView([startLat, startLng], 15);
         marker.setLatLng([startLat, startLng]);
 
+        // Fix: Use intermediate waypoints to force LRM to follow our Safe Route
+        // Sample points every ~20th coordinate to keep it performant but accurate
+        var waypoints = [L.latLng(startLat, startLng)];
+        
+        var step = Math.ceil(routeGeometry.coordinates.length / 20);
+        if (routeGeometry.coordinates.length > 2) {
+             for (var i = step; i < routeGeometry.coordinates.length - 1; i += step) {
+                 var c = routeGeometry.coordinates[i];
+                 waypoints.push(L.latLng(c[1], c[0]));
+             }
+        }
+        
+        waypoints.push(L.latLng(endLat, endLng));
+
         routingControl = L.Routing.control({
-            waypoints: [
-                L.latLng(startLat, startLng),
-                L.latLng(endLat, endLng)
-            ],
+            waypoints: waypoints,
             routeWhileDragging: false,
-            addWaypoints: false,
+            addWaypoints: false, // Disable adding new via-points by dragging
             draggableWaypoints: false,
+            fitSelectedRoutes: true,
             show: true, // Show the instructions panel
-            createMarker: function() { return null; } // Don't create default markers, we have ours
+            createMarker: function() { return null; }, // Don't create default markers
+            lineOptions: {
+                styles: [{color: '#0d6efd', opacity: 0.7, weight: 5}]
+            }
         }).addTo(map);
 
         // Handle Audio Directions
@@ -306,7 +326,52 @@
 
     function shareTrip() {
         const url = "{{ request.scheme }}://{{ request.get_host }}/trips/track/{{ trip.shared_link_slug }}/";
-        navigator.clipboard.writeText(url).then(() => alert('Tracking link copied!'));
+        
+        // 1. Copy to clipboard
+        navigator.clipboard.writeText(url).then(() => {
+            // 2. Notify backend to alert contacts
+            fetch('{% url "share_trip" trip.id %}')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status === 'ok') {
+                        alert('Tracking link copied & Emergency contacts notified via SMS/Email!');
+                    } else {
+                        alert('Link copied, but failed to notify contacts: ' + data.message);
+                    }
+                })
+                .catch(err => {
+                    alert('Link copied. Network error notifying contacts.');
+                    console.error(err);
+                });
+        });
+    }
+
+    function triggerSOS() {
+        const btn = document.getElementById('sosBtn');
+        if (!btn) return; // Safety check
+        
+        btn.innerHTML = '⚠️ ACTIVATING...';
+        btn.disabled = true;
+
+        if ("geolocation" in navigator) {
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    document.getElementById('sosLat').value = position.coords.latitude;
+                    document.getElementById('sosLng').value = position.coords.longitude;
+                    document.getElementById('sosForm').submit();
+                },
+                (error) => {
+                    console.error("SOS Location Error:", error);
+                    alert("Could not get precise location. Sending alert anyway.");
+                    // Fallback: Submit without location
+                    document.getElementById('sosForm').submit();
+                },
+                { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
+            );
+        } else {
+            // Fallback for no browser support
+            document.getElementById('sosForm').submit();
+        }
     }
 </script>
 {% endblock %}

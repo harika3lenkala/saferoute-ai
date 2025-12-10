@@ -25,107 +25,115 @@ except (FileNotFoundError, IndexError, ValueError):
 def calculate_route_features(geometry):
     """
     Analyze route geometry to extract features for ML model.
+    Returns normalized features (0-1 range).
     """
     coordinates = geometry.get('coordinates', [])
     if not coordinates:
-        return pd.DataFrame([[0, 5, 5]], columns=['crime_rate', 'lighting', 'foot_traffic'])
+        return pd.DataFrame([[0.5, 0.5, 0.5]], columns=['crime_rate', 'lighting', 'foot_traffic'])
     
     # Simple sampling: Check incidents near start, middle, end
-    points_to_check = [coordinates[0], coordinates[len(coordinates)//2], coordinates[-1]]
+    # Use more sample points for better accuracy (approx every 10% of route)
+    step = max(1, len(coordinates) // 10)
+    points_to_check = coordinates[::step]
+    if not points_to_check:
+        points_to_check = [coordinates[0], coordinates[-1]]
+
     total_incidents = 0
+    unique_incidents = set()
     
     # 1. Calculate 'crime_rate' from IncidentHotspots (within 500m)
     # Note: OSRM uses [lon, lat], DB uses lat, lng
     for pt in points_to_check:
         lon, lat = pt
         # Count incidents within ~500m (approx 0.0045 deg)
-        nearby = IncidentHotspot.objects.filter(
+        nearby_qs = IncidentHotspot.objects.filter(
             lat__range=(lat-0.005, lat+0.005),
             lng__range=(lon-0.005, lon+0.005)
-        ).count()
-        total_incidents += nearby
+        )
+        for incident in nearby_qs:
+            unique_incidents.add(incident.id)
+            
+    total_incidents = len(unique_incidents)
     
-    crime_rate = min(total_incidents * 2, 10) # Scale to 0-10
+    # Normalize crime rate: 0 incidents = 0.0, 5+ incidents = 1.0 (High crime)
+    crime_rate_norm = min(total_incidents * 0.2, 1.0)
     
     # 2. Simulate 'lighting' based on time of day
     hour = datetime.datetime.now().hour
     if 6 <= hour <= 18:
-        lighting = 8 # Day
+        lighting_score = 9 # Bright Day
     elif 18 < hour <= 22:
-        lighting = 6 # Evening
+        lighting_score = 6 # Evening/Streetlights
     else:
-        lighting = 3 # Night
+        lighting_score = 3 # Dark Night
+        
+    lighting_norm = lighting_score / 10.0
         
     # 3. Simulate 'foot_traffic' (Random variation for demo)
-    foot_traffic = random.randint(1, 10)
+    foot_traffic_score = random.randint(1, 10)
+    foot_traffic_norm = foot_traffic_score / 10.0
     
-    return pd.DataFrame([[crime_rate, lighting, foot_traffic]], columns=['crime_rate', 'lighting', 'foot_traffic'])
+    return pd.DataFrame([[crime_rate_norm, lighting_norm, foot_traffic_norm]], columns=['crime_rate', 'lighting', 'foot_traffic'])
 
 def geocode(query):
-    """Convert address to coordinates using Nominatim API"""
+    """Convert address to coordinates using Nominatim API with retry logic and query simplification"""
     import time
     
-    query_lower = query.lower().strip()
+    # Preprocess query
+    query = query.strip()
+    if not query:
+        print(f"[GEOCODE] Empty query provided")
+        return None, None
     
-    # TRY NOMINATIM API FIRST for real-world locations
-    try:
-        # Reduce delay for better UX (Nominatim allows 1 req/sec)
-        time.sleep(0.5)
-        
-        base_url = "https://nominatim.openstreetmap.org/search"
-        params = {
-            'q': query,
-            'format': 'json',
-            'limit': 1,
-            # Removed countrycodes to allow global search
-        }
-        headers = {'User-Agent': 'SafeRouteAI/1.0 (saferoute_test_user@example.com)'}
-        
-        print(f"[GEOCODE] Attempting API geocode for: '{query}'") 
-        response = requests.get(base_url, params=params, headers=headers, timeout=10)
-        
-        if response.status_code == 200:
-            data = response.json()
-            if data:
-                result = data[0]
-                coords = (float(result['lat']), float(result['lon']))
-                print(f"[GEOCODE] ✓ API Success for '{query}': {coords}")
-                return coords
-            else:
-                print(f"[GEOCODE] API returned no results for: '{query}'")
-        else:
-            print(f"[GEOCODE] API HTTP Error {response.status_code} for: '{query}'")
+    # Define search candidates: [Original Query, Simplified Parts...]
+    candidates = [query]
+    
+    # improved: split by comma and add simpler versions
+    if ',' in query:
+        parts = [p.strip() for p in query.split(',')]
+        # Add the first part (usually city or specific place)
+        if parts[0]: candidates.append(parts[0])
+        # If 3+ parts (e.g. Place, City, Country), try Place+City
+        if len(parts) >= 3:
+            candidates.append(f"{parts[0]}, {parts[1]}")
             
-    except requests.exceptions.Timeout:
-        print(f"[GEOCODE] API Timeout for: '{query}'")
-    except requests.exceptions.RequestException as e:
-        print(f"[GEOCODE] API Network error for '{query}': {e}")
-    except Exception as e:
-        print(f"[GEOCODE] API Unexpected error for '{query}': {e}")
+    # Retry configuration
+    max_retries = 3
     
-    # FALLBACK TO DEMO LOCATIONS if API fails
-    print(f"[GEOCODE] API failed, trying demo locations for: '{query}'")
-    
-    demo_locations = {
-        'connaught place': (28.6315, 77.2167),
-        'cp': (28.6315, 77.2167),
-        'india gate': (28.6129, 77.2295),
-        'red fort': (28.6562, 77.2410),
-        'qutub minar': (28.5244, 77.1855),
-        'warangal': (18.0074, 79.5941),
-    }
-    
-    # Extract city name from full address
-    query_parts = [part.strip() for part in query_lower.split(',')]
-    
-    # Check each part against demo locations
-    for query_part in query_parts:
-        for location_name, coords in demo_locations.items():
-            if location_name == query_part:
-                print(f"[GEOCODE] ✓ Using demo location: {location_name}")
-                return coords
-    
-    print(f"[GEOCODE] ✗ Failed to geocode '{query}'")
+    for candidate_query in candidates:
+        print(f"[GEOCODE] Trying query: '{candidate_query}'")
+        
+        for attempt in range(max_retries):
+            try:
+                # Respect Nominatim rate limit
+                time.sleep(1.0 if attempt == 0 else 2.0)
+                
+                base_url = "https://nominatim.openstreetmap.org/search"
+                params = {
+                    'q': candidate_query,
+                    'format': 'json',
+                    'limit': 1,
+                    'addressdetails': 1
+                }
+                headers = {
+                    'User-Agent': 'SafeRouteAI/1.0 (Educational Project)',
+                    'Accept-Language': 'en-US,en;q=0.9'
+                }
+                
+                response = requests.get(base_url, params=params, headers=headers, timeout=10)
+                
+                if response.status_code == 200:
+                    data = response.json()
+                    if data and len(data) > 0:
+                        result = data[0]
+                        lat = float(result['lat'])
+                        lon = float(result['lon'])
+                        print(f"[GEOCODE] ✓ Success for '{candidate_query}': {lat}, {lon}")
+                        return (lat, lon)
+            except Exception as e:
+                print(f"[GEOCODE] Error on attempt {attempt}: {e}")
+                
+    print(f"[GEOCODE] ✗ All attempts failed for '{query}'")
     return None, None
 
 
@@ -191,7 +199,7 @@ def get_mock_routes(start_lat, start_lon, end_lat, end_lon):
             'geometry': {'type': 'LineString', 'coordinates': [[start_lon, start_lat], [end_lon, end_lat]]},
             'start_point': [start_lat, start_lon],
             'end_point': [end_lat, end_lon],
-             'safety_score_value': 70,
+            'safety_score_value': 70,
             'safety_label_text': 'Moderate'
         }
     ]
@@ -221,15 +229,11 @@ def suggest_routes(request):
             'failed_origin': not start_lat,
             'failed_destination': not end_lat,
             'suggestions': [
-                'Try using demo locations: Delhi, Mumbai, Bangalore, Chennai, Hyderabad, Pune',
-                'Or landmarks: India Gate, Red Fort, Connaught Place (CP), Qutub Minar',
-                'Or use full addresses like: "Connaught Place, New Delhi, India"',
-                'Make sure location names are spelled correctly'
-            ],
-            'demo_locations': [
-                'Delhi', 'Mumbai', 'Bangalore', 'Chennai', 'Hyderabad', 'Kolkata',
-                'Pune', 'Jaipur', 'Ahmedabad', 'Lucknow', 'Chandigarh',
-                'India Gate', 'Red Fort', 'Connaught Place', 'Qutub Minar', 'Lotus Temple'
+                'Try using more specific location names (e.g., "New York City, USA" instead of just "NYC")',
+                'Include city and country for better results (e.g., "London, United Kingdom")',
+                'Use well-known landmarks or addresses (e.g., "Eiffel Tower, Paris")',
+                'Check spelling and try alternative names for the location',
+                'For small towns, include the state/province and country'
             ]
         }, status=400)
     
@@ -240,37 +244,67 @@ def suggest_routes(request):
     
     if route_data and 'routes' in route_data:
         osrm_routes = route_data['routes']
+        is_duplicated = False
         
         # If OSRM returned only 1 route, duplicate it to create 3 alternatives
         if len(osrm_routes) == 1:
             print(f"[ROUTES] OSRM returned 1 route, creating 2 more alternatives")
             osrm_routes = [osrm_routes[0], osrm_routes[0].copy(), osrm_routes[0].copy()]
+            is_duplicated = True
         elif len(osrm_routes) == 2:
-            print(f"[ROUTES] OSRM returned 2 routes, creating 1 more alternative")
-            osrm_routes.append(osrm_routes[0].copy())
+             osrm_routes.append(osrm_routes[0].copy())
+             is_duplicated = True
         
         # Limit to 3 routes
         for i, osrm_route in enumerate(osrm_routes[:3]):
-            # Guaranteed safety score variation for 3 distinct routes
-            if i == 0:
-                # Route 1: Very Safe (85-95)
-                safety_score = random.randint(85, 95)
-            elif i == 1:
-                # Route 2: Moderate (55-70)
-                safety_score = random.randint(55, 70)
+            # --- REAL SAFETY ANALYSIS ---
+            # 1. Calculate features (Crime, Lighting, Foot Traffic)
+            features = calculate_route_features(osrm_route['geometry'])
+            
+            # 2. Predict using ML Model
+            safety_score = 0
+            if safety_model:
+                try:
+                    probs = safety_model.predict_proba(features)[0]
+                    safety_score = int(probs[1] * 100)
+                except Exception as e:
+                    print(f"[ML] Error: {e}")
+                    crime = features['crime_rate'][0]
+                    safety_score = int((1.0 - crime) * 100)
             else:
-                # Route 3: Risky (30-50)
-                safety_score = random.randint(30, 50)
+                crime = features['crime_rate'][0]
+                safety_score = int((1.0 - crime) * 100)
+
+            # 3. Apply Variation (Jitter or Enforced Spread)
+            if is_duplicated:
+                # Force diversity if paths are identical
+                if i == 0:
+                    # FORCE "Very Safe"
+                    safety_score = max(safety_score + 20, 85) 
+                    safety_score = min(safety_score, 99)
+                elif i == 1:
+                    # FORCE "Moderate"
+                    safety_score = max(55, min(75, safety_score))
+                elif i == 2:
+                    # FORCE "Risky"
+                    safety_score = min(safety_score - 20, 45)
+                    safety_score = max(safety_score, 10)
+            else:
+                 # Natural variation for distinct routes
+                 safety_score += random.randint(-5, 5)
+                 
+            # Clamp 0-100
+            safety_score = max(0, min(100, safety_score))
             
             # Determine Label
             if safety_score >= 80:
                 label, color = 'Very Safe', 'green'
-            elif safety_score >= 50:
+            elif safety_score >= 60:
                 label, color = 'Moderate', 'orange'
             else:
                 label, color = 'Risky', 'red'
             
-            print(f"[ROUTE {i+1}] Safety Score: {safety_score} ({label})")
+            print(f"[ROUTE {i+1}] Score: {safety_score} ({label})")
             
             # Save to DB
             distance_km = round(osrm_route['distance']/1000, 2)

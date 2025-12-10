@@ -7,6 +7,7 @@ from routes.models import Route
 from .tracking import TripTracker
 from core.notifications import NotificationService
 import json
+import datetime
 
 @login_required
 def create_trip(request, route_id):
@@ -60,7 +61,6 @@ def my_trips(request):
     return render(request, 'trips/list.html', {'trips': trips})
 
 @login_required
-@login_required
 def sos_trigger(request):
     # Get active trip if any
     active_trip = Trip.objects.filter(user=request.user, status='ongoing').first()
@@ -72,33 +72,27 @@ def sos_trigger(request):
         lat = request.POST.get('lat')
         lng = request.POST.get('lng')
 
-    if active_trip:
-        active_trip.status = 'alert'
-        if lat and lng:
-            active_trip.last_known_lat = float(lat)
-            active_trip.last_known_lng = float(lng)
-            # Create a location update record too
-            from .models import TripLocationUpdate
-            TripLocationUpdate.objects.create(trip=active_trip, lat=lat, lng=lng)
+        if not active_trip:
+            # Create a dedicated emergency trip if none exists
+            active_trip = Trip.objects.create(
+                user=request.user,
+                origin="Panic Button (No Active Trip)",
+                destination="Assistance Requested",
+                status='alert'
+            )
+        else:
+            active_trip.status = 'alert'
             
-        active_trip.save()
-        NotificationService.send_alert(active_trip, 'SOS')
-    else:
-        # Create an emergency trip object
-        active_trip = Trip.objects.create(
-            user=request.user,
-            origin="Unknown Location",
-            destination="Emergency",
-            status='alert',
-            last_known_lat=float(lat) if lat else None,
-            last_known_lng=float(lng) if lng else None
-        )
         if lat and lng:
-             # Create a location update record
-            from .models import TripLocationUpdate
-            TripLocationUpdate.objects.create(trip=active_trip, lat=lat, lng=lng)
+            try:
+                active_trip.last_known_lat = float(lat)
+                active_trip.last_known_lng = float(lng)
+                active_trip.save()
+            except ValueError:
+                pass # Ignore invalid float conversion
 
-        NotificationService.send_alert(active_trip, 'SOS')
+        # Pass location to notification service
+        NotificationService.send_alert(active_trip, 'SOS', lat=lat, lng=lng)
         
     return render(request, 'trips/sos.html', {'trip': active_trip})
 
@@ -136,7 +130,90 @@ def rate_trip(request, trip_id):
 
 from .models import Trip, TripRating
 
-# ... (omitted)
+@login_required
+def follow_me_setup(request):
+    if request.method == 'POST':
+        try:
+            duration = int(request.POST.get('custom_duration') or request.POST.get('duration'))
+        except ValueError:
+            duration = 15 # Default
+            
+        # Create a "Follow Me" trip
+        trip = Trip.objects.create(
+            user=request.user,
+            origin="Follow Me Session",
+            destination="Monitoring Active",
+            status='ongoing',
+            check_in_interval=duration
+        )
+        
+        # Notify (Optional start alert)
+        NotificationService.send_alert(trip, 'START')
+        
+        return redirect('follow_me_active', trip_id=trip.id)
+        
+    return render(request, 'trips/follow_me_setup.html')
+
+@login_required
+def follow_me_active(request, trip_id):
+    trip = get_object_or_404(Trip, id=trip_id, user=request.user)
+    if trip.status != 'ongoing':
+        return redirect('dashboard')
+        
+    return render(request, 'trips/follow_me_active.html', {'trip': trip})
+
+@csrf_exempt
+@login_required
+def follow_me_checkin(request, trip_id):
+    if request.method == 'POST':
+        trip = get_object_or_404(Trip, id=trip_id, user=request.user)
+        trip.last_check_in = datetime.datetime.now()
+        trip.save()
+        return JsonResponse({'status': 'ok'})
+    return JsonResponse({'error': 'Invalid method'}, status=405)
+
+@login_required
+def follow_me_end(request, trip_id):
+    trip = get_object_or_404(Trip, id=trip_id, user=request.user)
+    trip.status = 'completed'
+    trip.end_time = datetime.datetime.now()
+    trip.save()
+    NotificationService.send_alert(trip, 'COMPLETED')
+    return redirect('dashboard')
+
+@login_required
+def emergency_alarm(request):
+    if request.method == 'POST':
+        # Create a dummy trip context for the alert if one doesn't exist
+        # Or better, fetch the active trip
+        active_trip = Trip.objects.filter(user=request.user, status='ongoing').first()
+        
+        if not active_trip:
+             # Create emergency trip container
+            active_trip = Trip.objects.create(
+                user=request.user,
+                origin="Emergency Alarm",
+                destination="Assistance Requested",
+                status='alert'
+            )
+            
+        lat = request.POST.get('lat')
+        lng = request.POST.get('lng')
+        
+        NotificationService.send_alert(active_trip, 'ALARM', lat=lat, lng=lng)
+        return JsonResponse({'status': 'ok'})
+        
+    return render(request, 'trips/alarm.html')
+
+@login_required
+def share_trip(request, trip_id):
+    trip = get_object_or_404(Trip, id=trip_id, user=request.user)
+    try:
+        # Use a custom alert type 'SHARE'
+        NotificationService.send_alert(trip, 'SHARE')
+        return JsonResponse({'status': 'ok', 'message': 'Live location shared with emergency contacts.'})
+    except Exception as e:
+        return JsonResponse({'status': 'error', 'message': str(e)}, status=500)
 
 @login_required
 def get_nearby_users(request):

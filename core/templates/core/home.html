@@ -23,12 +23,14 @@
 
     <div class="row g-4 mt-5">
         <div class="col-md-4">
-            <div class="glass-card p-4 h-100">
-                <div class="display-4 mb-3">🗺️</div>
-                <h3 class="h5 fw-bold">Smart Routing</h3>
-                <p class="text-muted">We analyze crime data, lighting, and historical incidents to suggest the safest
-                    path, not just the fastest.</p>
-            </div>
+            <a href="{% url 'start_trip' %}" class="text-decoration-none">
+                <div class="glass-card p-4 h-100 text-dark transition-hover">
+                    <div class="display-4 mb-3">🗺️</div>
+                    <h3 class="h5 fw-bold">Smart Routing</h3>
+                    <p class="text-muted">We analyze crime data, lighting, and historical incidents to suggest the safest
+                        path, not just the fastest.</p>
+                </div>
+            </a>
         </div>
         <div class="col-md-4">
             <a href="{% url 'my_trips' %}" class="text-decoration-none">
@@ -58,19 +60,24 @@
 
             <script>
                 function triggerInstantSOS() {
-                    if (confirm("⚠️ ARE YOU SURE YOU WANT TO SEND AN SOS ALERT?")) {
-                        if ("geolocation" in navigator) {
-                            navigator.geolocation.getCurrentPosition(position => {
-                                document.getElementById('sosLat').value = position.coords.latitude;
-                                document.getElementById('sosLng').value = position.coords.longitude;
-                                document.getElementById('sosForm').submit();
-                            }, error => {
-                                // Submit anyway if location fails
-                                document.getElementById('sosForm').submit();
-                            });
-                        } else {
+                    // Instant SOS - no confirmation needed in emergency!
+                    if ("geolocation" in navigator) {
+                        navigator.geolocation.getCurrentPosition(position => {
+                            document.getElementById('sosLat').value = position.coords.latitude;
+                            document.getElementById('sosLng').value = position.coords.longitude;
                             document.getElementById('sosForm').submit();
-                        }
+                        }, error => {
+                            // Submit anyway if location fails - emergency is priority
+                            console.log('Location unavailable, sending SOS without coordinates');
+                            document.getElementById('sosForm').submit();
+                        }, {
+                            enableHighAccuracy: true,
+                            timeout: 5000,
+                            maximumAge: 0
+                        });
+                    } else {
+                        // No geolocation support - send SOS anyway
+                        document.getElementById('sosForm').submit();
                     }
                 }
             </script>
@@ -80,21 +87,23 @@
     <!-- New bSafe Features -->
     <div class="row g-4 mt-4">
         <div class="col-md-6">
-            <div class="glass-card p-4 h-100">
-                <div class="display-4 mb-3">⏱️</div>
-                <h3 class="h5 fw-bold">Follow Me</h3>
-                <p class="text-muted">Set a timer and share your location. Auto-alert if you don't check in on time.</p>
-                <small class="text-info">API: /communication/follow-me/</small>
-            </div>
+            <a href="{% url 'follow_me_setup' %}" class="text-decoration-none">
+                <div class="glass-card p-4 h-100 text-dark transition-hover">
+                    <div class="display-4 mb-3">⏱️</div>
+                    <h3 class="h5 fw-bold">Follow Me</h3>
+                    <p class="text-muted">Set a timer and share your location. Auto-alert if you don't check in on time.</p>
+                </div>
+            </a>
         </div>
         
         <div class="col-md-6">
-            <div class="glass-card p-4 h-100 bg-warning bg-opacity-10 border-warning">
-                <div class="display-4 mb-3">🔔</div>
-                <h3 class="h5 fw-bold text-warning">Emergency Alarm</h3>
-                <p class="text-muted">Activate loud alarm and instantly notify all your guardians with your location.</p>
-                <small class="text-info">API: /communication/alarm/</small>
-            </div>
+            <a href="{% url 'emergency_alarm' %}" class="text-decoration-none">
+                <div class="glass-card p-4 h-100 bg-warning bg-opacity-10 border-warning transition-hover">
+                    <div class="display-4 mb-3">🔔</div>
+                    <h3 class="h5 fw-bold text-warning">Emergency Alarm</h3>
+                    <p class="text-muted">Activate loud alarm and instantly notify all your guardians with your location.</p>
+                </div>
+            </a>
         </div>
     </div>
 </div>

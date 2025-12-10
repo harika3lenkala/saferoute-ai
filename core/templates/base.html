@@ -109,10 +109,41 @@
     <!-- Global SOS Button (Visible when logged in) -->
     {% if user.is_authenticated %}
     <div class="position-fixed bottom-0 end-0 m-4" style="z-index: 1050;">
-        <a href="{% url 'sos_trigger' %}" class="sos-btn text-decoration-none" title="Emergency SOS">
-            SOS
-        </a>
+        <button onclick="triggerGlobalSOS()" class="sos-btn text-decoration-none border-0" title="Emergency SOS - Click for Instant Alert">
+            🚨 SOS
+        </button>
     </div>
+    
+    <!-- Hidden SOS Form for Global Button -->
+    <form id="globalSosForm" action="{% url 'sos_trigger' %}" method="POST" style="display: none;">
+        {% csrf_token %}
+        <input type="hidden" name="lat" id="globalSosLat">
+        <input type="hidden" name="lng" id="globalSosLng">
+    </form>
+    
+    <script>
+        function triggerGlobalSOS() {
+            // Instant SOS - no confirmation in emergency!
+            if ("geolocation" in navigator) {
+                navigator.geolocation.getCurrentPosition(position => {
+                    document.getElementById('globalSosLat').value = position.coords.latitude;
+                    document.getElementById('globalSosLng').value = position.coords.longitude;
+                    document.getElementById('globalSosForm').submit();
+                }, error => {
+                    // Submit anyway if location fails - emergency is priority
+                    console.log('Location unavailable, sending SOS without coordinates');
+                    document.getElementById('globalSosForm').submit();
+                }, {
+                    enableHighAccuracy: true,
+                    timeout: 5000,
+                    maximumAge: 0
+                });
+            } else {
+                // No geolocation support - send SOS anyway
+                document.getElementById('globalSosForm').submit();
+            }
+        }
+    </script>
     {% endif %}
 
     <!-- Footer -->

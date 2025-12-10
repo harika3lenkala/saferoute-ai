@@ -1,0 +1,121 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container text-center py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div id="alarmCard" class="card shadow-lg border-danger bg-danger text-white">
+                <div class="card-body p-5">
+                    <h1 class="display-3 fw-bold mb-4">🚨 ALARM ACTIVE 🚨</h1>
+                    
+                    <div class="alarm-animation display-1 mb-4">
+                        🔊
+                    </div>
+                    
+                    <p class="lead mb-4">A loud alarm is playing. Your location is being sent to your emergency contacts.</p>
+                    
+                    <p id="statusMsg" class="mb-4 text-warning fw-bold">Locating...</p>
+                    
+                    <button class="btn btn-light btn-lg w-100 fw-bold text-danger mb-3" onclick="stopAlarm()">
+                        STOP ALARM
+                    </button>
+                    
+                    <a href="{% url 'dashboard' %}" class="text-white text-decoration-none small">Return to Dashboard</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<audio id="sirenSound" loop preload="auto">
+    <!-- Using a hosted siren sound or base64 placeholder -->
+    <source src="https://actions.google.com/sounds/v1/alarms/alarm_clock.ogg" type="audio/ogg">
+    Your browser does not support the audio element.
+</audio>
+
+<script>
+    const siren = document.getElementById('sirenSound');
+    let alarmActive = true;
+    
+    // Auto-play sound
+    window.onload = function() {
+        playSiren();
+        triggerAlert();
+    }
+    
+    function playSiren() {
+        if (!alarmActive) return;
+        
+        // Browsers require interaction, so we might need a "CLICK TO ACTIVATE" overlay if autoplay fails
+        siren.volume = 1.0;
+        siren.play().catch(e => {
+            console.log("Autoplay failed, waiting for interaction", e);
+            document.body.addEventListener('click', () => {
+                siren.play();
+            }, {once: true});
+        });
+        
+        document.body.style.backgroundColor = 'red';
+        
+        // Flash background
+        setInterval(() => {
+            if (!alarmActive) return;
+            document.body.style.backgroundColor = 
+                document.body.style.backgroundColor === 'red' ? 'black' : 'red';
+        }, 500);
+    }
+    
+    function triggerAlert() {
+        if ("geolocation" in navigator) {
+            navigator.geolocation.getCurrentPosition(position => {
+                const lat = position.coords.latitude;
+                const lng = position.coords.longitude;
+                document.getElementById('statusMsg').innerText = "📍 Location Sent!";
+                
+                // Send to server
+                const formData = new FormData();
+                formData.append('lat', lat);
+                formData.append('lng', lng);
+                
+                fetch('{% url "emergency_alarm" %}', {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': '{{ csrf_token }}'
+                    },
+                    body: formData
+                }).then(res => res.json())
+                  .then(data => console.log('Alarm alert sent', data));
+                  
+            }, error => {
+                document.getElementById('statusMsg').innerText = "⚠️ Location Unavailable, sending alert anyway.";
+                // Send without location
+                 fetch('{% url "emergency_alarm" %}', {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': '{{ csrf_token }}'
+                    }
+                });
+            }, { enableHighAccuracy: true });
+        }
+    }
+    
+    function stopAlarm() {
+        alarmActive = false;
+        siren.pause();
+        siren.currentTime = 0;
+        document.body.style.backgroundColor = '';
+        window.location.href = "{% url 'dashboard' %}";
+    }
+</script>
+
+<style>
+    @keyframes pulse {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.1); }
+        100% { transform: scale(1); }
+    }
+    .alarm-animation {
+        animation: pulse 0.5s infinite;
+    }
+</style>
+{% endblock %}

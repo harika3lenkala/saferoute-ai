@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row justify-content-center fade-in">
+    <div class="col-md-6">
+        <div class="glass-card p-4">
+            <div class="text-center mb-4">
+                <div class="display-1 mb-2">⏱️</div>
+                <h2 class="fw-bold">Follow Me Setup</h2>
+                <p class="text-muted">I'll watch your back. Set a check-in timer.</p>
+            </div>
+
+            <form method="POST">
+                {% csrf_token %}
+                <div class="mb-4">
+                    <label class="form-label">Check In Every</label>
+                    <div class="row g-2">
+                        <div class="col-4">
+                            <input type="radio" class="btn-check" name="duration" id="opt1" value="15" checked>
+                            <label class="btn btn-outline-primary w-100" for="opt1">15 min</label>
+                        </div>
+                        <div class="col-4">
+                            <input type="radio" class="btn-check" name="duration" id="opt2" value="30">
+                            <label class="btn btn-outline-primary w-100" for="opt2">30 min</label>
+                        </div>
+                        <div class="col-4">
+                            <input type="radio" class="btn-check" name="duration" id="opt3" value="60">
+                            <label class="btn btn-outline-primary w-100" for="opt3">1 hr</label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                   <label class="form-label">Or Custom Duration (minutes)</label>
+                   <input type="number" name="custom_duration" class="form-control" placeholder="e.g. 45" min="5" max="300">
+                </div>
+
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle me-2"></i>
+                    If you don't check in within the time limit, your emergency contacts will be alerted automatically.
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100 py-3 fw-bold shadow-lg">
+                    Start Following Me
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

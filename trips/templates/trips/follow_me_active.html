@@ -1,0 +1,129 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row justify-content-center fade-in">
+    <div class="col-md-6 text-center">
+        
+        <div class="glass-card p-5 mb-4 position-relative overflow-hidden">
+            <!-- Pulse Animation Background -->
+            <div class="position-absolute top-50 start-50 translate-middle" style="width: 200px; height: 200px; background: rgba(var(--bs-success-rgb), 0.1); border-radius: 50%; animation: pulse 2s infinite;"></div>
+            
+            <h5 class="text-uppercase text-muted letter-spacing-2 mb-4">Follow Me Active</h5>
+            
+            <div class="display-1 fw-bold mb-4 font-monospace" id="countdown">
+                --:--
+            </div>
+            
+            <p class="text-muted mb-4">until next automatic alert</p>
+
+            <button onclick="checkIn()" class="btn btn-success btn-lg px-5 py-4 rounded-circle shadow-lg mb-3" style="width: 150px; height: 150px;">
+                <div class="h1 mb-0">👍</div>
+                <div class="small fw-bold">I'M OK</div>
+            </button>
+            
+            <div class="d-grid gap-2 mt-4">
+                <a href="{% url 'follow_me_end' trip.id %}" class="btn btn-outline-secondary">End Session</a>
+                <button onclick="triggerSOS()" class="btn btn-danger btn-lg">🚨 SOS ALERT</button>
+            </div>
+        </div>
+
+        <div class="text-muted small">
+            Monitoring location... <span id="location-status">Initializing</span>
+        </div>
+    </div>
+</div>
+
+<!-- SOC Logic Form -->
+<form id="sosForm" action="{% url 'sos_trigger' %}" method="POST" style="display: none;">
+    {% csrf_token %}
+    <input type="hidden" name="lat" id="sosLat">
+    <input type="hidden" name="lng" id="sosLng">
+</form>
+
+<script>
+    let checkInInterval = {{ trip.check_in_interval }} * 60; // seconds
+    let secondsLeft = checkInInterval;
+    
+    // Timer Logic
+    function updateTimer() {
+        let min = Math.floor(secondsLeft / 60);
+        let sec = secondsLeft % 60;
+        document.getElementById('countdown').innerText = `${min}:${sec < 10 ? '0'+sec : sec}`;
+        
+        if (secondsLeft > 0) {
+            secondsLeft--;
+        } else {
+            // Timer expired!
+            document.getElementById('countdown').classList.add('text-danger');
+            document.getElementById('countdown').innerText = "ALERTING";
+            
+            // Auto-trigger SOS
+            triggerSOS();
+        }
+    }
+    
+    setInterval(updateTimer, 1000);
+
+    // Initial Location
+    if ("geolocation" in navigator) {
+        navigator.geolocation.watchPosition(position => {
+            document.getElementById('location-status').innerText = "Active";
+            document.getElementById('location-status').classList.add('text-success');
+            
+            // Send update to server (optional, reusing existing update_location)
+            fetch("{% url 'update_location' trip.id %}", {
+                method: "POST",
+                headers: {
+                    "X-CSRFToken": "{{ csrf_token }}",
+                },
+                body: JSON.stringify({
+                    lat: position.coords.latitude,
+                    lng: position.coords.longitude,
+                    speed: position.coords.speed
+                })
+            });
+            
+        }, error => {
+            document.getElementById('location-status').innerText = "Error: " + error.message;
+            document.getElementById('location-status').classList.add('text-danger');
+        });
+    }
+
+    function checkIn() {
+        // Reset timer on server
+        fetch("{% url 'follow_me_checkin' trip.id %}", {
+            method: "POST",
+            headers: {
+                "X-CSRFToken": "{{ csrf_token }}"
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'ok') {
+                secondsLeft = checkInInterval; // Reset local timer
+                // Optional: Show success toast
+                alert("Checked in successfully!");
+            }
+        });
+    }
+
+    function triggerSOS() {
+         if ("geolocation" in navigator) {
+            navigator.geolocation.getCurrentPosition(position => {
+                document.getElementById('sosLat').value = position.coords.latitude;
+                document.getElementById('sosLng').value = position.coords.longitude;
+                document.getElementById('sosForm').submit();
+            }, error => {
+                document.getElementById('sosForm').submit();
+            });
+        }
+    }
+</script>
+
+<style>
+@keyframes pulse {
+    0% { transform: translate(-50%, -50%) scale(0.8); opacity: 0.5; }
+    100% { transform: translate(-50%, -50%) scale(1.5); opacity: 0; }
+}
+</style>
+{% endblock %}
